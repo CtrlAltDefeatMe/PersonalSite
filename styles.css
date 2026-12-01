@@ -41,6 +41,10 @@ p, h1, h2, h3 { margin: 0; }
   #navigation a { padding: 7px 14px; }
   #navigation a:hover, #navigation a:focus-visible { background: #fff; }
 }
+/* With four links the inline bar would reach the summit mast between 1000px and 1200px, so it is tighter there. */
+@media(min-width: 1000px) and (max-width: 1199px) {
+  #navigation a { padding: 7px 8px; font-size: 14px; }
+}
 /* Logo introduction */
 body.intro-active { overflow: hidden; }
 .intro-overlay { position: fixed; inset: 0; z-index: 1000; overflow: hidden; }
@@ -66,6 +70,12 @@ h3 { font-size: 18px; line-height: 1.4; font-weight: 600; letter-spacing: -.2px;
 .service p { margin-top: 9px; max-width: 460px; color: var(--muted); font-size: 16px; line-height: 1.7; }
 .service-advisory { margin-top: 30px; padding-top: 23px; border-top: 1px solid var(--line); }
 .service-advisory p { max-width: 760px; }
+.product { display: grid; grid-template-columns: 200px 1fr; gap: 50px; align-items: center; }
+.product-icon { display: block; width: 120px; }
+.product-icon img { width: 120px; height: 120px; }
+.product .intro-label { margin-bottom: 8px; }
+.product-copy p:not(.intro-label) { max-width: 710px; color: var(--muted); font-size: 16px; line-height: 1.75; margin-top: 14px; }
+.product .button { margin-top: 22px; }
 .about { display: grid; grid-template-columns: 200px 1fr; gap: 50px; align-items: start; }
 .portrait { width: 200px; height: auto; aspect-ratio: 1; object-fit: cover; object-position: center top; border-radius: 3px; }
 .about-copy p { max-width: 710px; color: var(--muted); font-size: 16px; line-height: 1.75; margin-top: 18px; }
@@ -82,7 +92,7 @@ footer { padding-block: 22px; border-top: 1px solid var(--line); color: var(--mu
   .hero { padding-top: 48px; }
   h1 { font-size: 46px; letter-spacing: -1.9px; }
   .service-grid { column-gap: 40px; }
-  .about { grid-template-columns: 160px 1fr; gap: 32px; }
+  .about, .product { grid-template-columns: 160px 1fr; gap: 32px; }
   .portrait { width: 160px; }
 }
 @media(max-width: 560px) {
@@ -102,7 +112,9 @@ footer { padding-block: 22px; border-top: 1px solid var(--line); color: var(--mu
   h2 { font-size: 25px; }
   .service-grid { grid-template-columns: 1fr; margin-top: 24px; gap: 25px; }
   .service p { margin-top: 7px; }
-  .about { display: block; }
+  .about, .product { display: block; }
+  .product-icon, .product-icon img { width: 84px; height: 84px; }
+  .product-icon { margin-bottom: 20px; }
   .portrait { width: 130px; margin-bottom: 23px; }
   .about-copy p { margin-top: 16px; }
   .email { font-size: 22px; }

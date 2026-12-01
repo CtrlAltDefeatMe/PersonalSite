@@ -59,7 +59,8 @@ It is not linked from the main site and is marked `noindex`. Open it in Safari a
 ## KeyPiece (`/keypiece/`)
 
 The product page for KeyPiece by TH, the legal entity management app. Unlike the pages above it is meant to be found:
-it has no `noindex` and is listed in `sitemap.xml`. It is not linked from the main page.
+it has no `noindex` and is listed in `sitemap.xml`. The main page links to it from its navigation and from a short
+"KeyPiece by TH" section between the services and the About section.
 
 - `keypiece/index.html`: the whole page, with its styles and script inline. The chart in the opening section is drawn
   in the page and steps through 2027 for part of the app's Alpenrose sample group. The six use cases sit in a
