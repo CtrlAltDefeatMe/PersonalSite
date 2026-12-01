@@ -73,8 +73,8 @@ it has no `noindex` and is listed in `sitemap.xml`. The main page links to it fr
   Retake them when the app's screens change.
 - `keypiece/demo/`: the web demo, the app itself running in a browser on the sample group. It is a build of the
   private `keypiece` repository: there, run `npm run build:demo` and copy the contents of `dist-demo/` over this
-  folder. In the demo, opening, importing and saving structures are switched off; exports work, and a visitor's
-  changes are kept only in their own browser. The demo is marked `noindex` and is not in the sitemap; the product
+  folder. In the demo, opening and saving structure files are switched off; Excel import and exports work. A
+  visitor's data is kept only in their own browser, and Start Over in the demo removes it. The demo is marked `noindex` and is not in the sitemap; the product
   page links to it with "Try it in your browser". Do not edit the files here by hand.
 - `keypiece/icon.svg`, `keypiece/favicon.svg`: the app icon. `keypiece/share-image.jpg`: the picture shown when the
   link is shared.
