@@ -64,7 +64,8 @@ it has no `noindex` and is listed in `sitemap.xml`. It is not linked from the ma
 - `keypiece/index.html`: the whole page, with its styles and script inline. The chart in the opening section is drawn
   in the page and steps through 2027 for part of the app's Alpenrose sample group. "Request a demo" opens an email
   to thomas@herr.net. Headline and body fonts load from Google Fonts.
-- `keypiece/img/`: screenshots of the app showing the sample group, taken from the build of 30 November 2026.
+- `keypiece/img/`: six screenshots of the app showing the sample group, one per use case, taken from the build of
+  30 November 2026.
   Retake them when the app's screens change.
 - `keypiece/icon.svg`, `keypiece/favicon.svg`: the app icon. `keypiece/share-image.jpg`: the picture shown when the
   link is shared.
