@@ -46,6 +46,8 @@ body.intro-active { overflow: hidden; }
 .hero { padding: 66px 0 42px; border-bottom: 1px solid var(--line); }
 .intro-label { font-size: 14px; color: var(--blue); margin-bottom: 16px; }
 h1 { font-size: clamp(40px, 4.4vw, 62px); line-height: 1.14; font-weight: 500; letter-spacing: -2.5px; }
+/* The initials of the headline spell RIP; the line under it finishes the joke. */
+h1 .rip { color: var(--blue); }
 .hero-intro { max-width: 650px; font-size: 18px; line-height: 1.7; color: var(--muted); margin-top: 22px; }
 .button { display: inline-block; margin-top: 26px; padding: 11px 22px; border-radius: 3px; background: var(--ink); color: #fff; font-size: 15px; font-weight: 500; }
 .button:hover { background: var(--blue); color: #fff; }
