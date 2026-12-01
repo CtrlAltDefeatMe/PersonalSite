@@ -55,3 +55,20 @@ It is not linked from the main site and is marked `noindex`. Open it in Safari a
   the next launch.
 - `cadence/manifest.json`, `cadence/icon*.png`, `cadence/icon.svg`: the home-screen name and icon.
 - Lock-screen and headphone controls: play, pause, and previous / next to move between the three presets.
+
+## KeyPiece (`/keypiece/`)
+
+The product page for KeyPiece by TH, the legal entity management app. Unlike the pages above it is meant to be found:
+it has no `noindex` and is listed in `sitemap.xml`. It is not linked from the main page.
+
+- `keypiece/index.html`: the whole page, with its styles and script inline. The chart in the opening section is drawn
+  in the page and steps through 2027 for part of the app's Alpenrose sample group. The six use cases sit in a
+  carousel: a sideways scroller with tabs, arrow buttons, arrow keys and swipe. "Request a demo" opens an email
+  to thomas@herr.net. Headline and body fonts load from Google Fonts.
+- `keypiece/img/`: six screenshots of the app showing the sample group, one per use case, taken from the build of
+  30 November 2026.
+  Retake them when the app's screens change.
+- `keypiece/icon.svg`, `keypiece/favicon.svg`: the app icon. `keypiece/share-image.jpg`: the picture shown when the
+  link is shared.
+- Every claim on the page comes from the app's user manual. The rate, statute and rule tables it mentions were
+  researched in November 2026; update the footer note when they are refreshed.
