@@ -32,19 +32,7 @@ p, h1, h2, h3 { margin: 0; }
 #navigation[hidden] { display: none; }
 #navigation a { display: block; padding: 11px 14px; font-size: 15px; border-radius: 2px; }
 #navigation a:hover, #navigation a:focus-visible { background: #f0f5fa; color: var(--ink); }
-/* Inline navigation on wider screens; the toggle and dropdown remain below 1000px,
-   where an inline bar would sit on top of the ridge drawing. The capped right offset
-   keeps the bar clear of the summit mast on very wide screens. */
-@media(min-width: 1000px) {
-  .menu-toggle { display: none; }
-  #navigation, #navigation[hidden] { display: flex; gap: 2px; top: 24px; right: clamp(28px, calc((100vw - 1160px) / 2), 140px); width: auto; padding: 5px; border-color: #25365020; background: #ffffffda; box-shadow: none; }
-  #navigation a { padding: 7px 14px; }
-  #navigation a:hover, #navigation a:focus-visible { background: #fff; }
-}
-/* With four links the inline bar would reach the summit mast between 1000px and 1200px, so it is tighter there. */
-@media(min-width: 1000px) and (max-width: 1199px) {
-  #navigation a { padding: 7px 8px; font-size: 14px; }
-}
+/* The menu button and its dropdown are used at every width, so no links sit on the banner drawing. */
 /* Logo introduction */
 body.intro-active { overflow: hidden; }
 .intro-overlay { position: fixed; inset: 0; z-index: 1000; overflow: hidden; }
