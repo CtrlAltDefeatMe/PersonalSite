@@ -67,6 +67,11 @@
     <input type="range" id="volume" min="0" max="100" step="5" value="100">
   </label>
 
+  <label class="awake">
+    <input type="checkbox" id="keep-awake" checked>
+    <span>Keep screen on while running <span id="keep-awake-note"></span></span>
+  </label>
+
   <p class="status" id="status" role="status"></p>
 
   <audio id="player" loop playsinline preload="auto"></audio>
