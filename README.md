@@ -71,6 +71,11 @@ it has no `noindex` and is listed in `sitemap.xml`. The main page links to it fr
 - `keypiece/img/`: six screenshots of the app showing the sample group, one per use case, taken from the build of
   30 November 2026.
   Retake them when the app's screens change.
+- `keypiece/demo/`: the web demo, the app itself running in a browser on the sample group. It is a build of the
+  private `keypiece` repository: there, run `npm run build:demo` and copy the contents of `dist-demo/` over this
+  folder. In the demo, opening, importing and saving structures are switched off; exports work, and a visitor's
+  changes are kept only in their own browser. The demo is marked `noindex` and is not in the sitemap; the product
+  page links to it with "Try it in your browser". Do not edit the files here by hand.
 - `keypiece/icon.svg`, `keypiece/favicon.svg`: the app icon. `keypiece/share-image.jpg`: the picture shown when the
   link is shared.
 - Every claim on the page comes from the app's user manual. The rate, statute and rule tables it mentions were
