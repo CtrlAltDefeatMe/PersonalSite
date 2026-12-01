@@ -51,6 +51,8 @@ It is not linked from the main site and is marked `noindex`. Open it in Safari a
   Four tick sounds, from bright to deep: Sharp, Wood, Tock and Thump. Tapping one while stopped plays a sample.
   A drawn runner above the tempo takes one step per tick while the metronome is on; it follows the audio clock,
   so each foot lands on its tick. The volume slider covers 40 decibels in even steps.
+- "Keep screen on while running" holds a screen wake lock while the metronome ticks, so the phone does not dim or
+  auto-lock. It is released on Stop, and cannot stop the side button from locking the phone.
 - `cadence/sw.js`: keeps a copy for use without signal. It asks the network first, so a published change shows on
   the next launch.
 - `cadence/manifest.json`, `cadence/icon*.png`, `cadence/icon.svg`: the home-screen name and icon.

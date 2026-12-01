@@ -31,6 +31,8 @@
   const up = document.getElementById('up');
   const volume = document.getElementById('volume');
   const volumeValue = document.getElementById('volume-value');
+  const keepAwake = document.getElementById('keep-awake');
+  const keepAwakeNote = document.getElementById('keep-awake-note');
   const status = document.getElementById('status');
   const presetButtons = [...document.querySelectorAll('#presets button')];
   const soundButtons = [...document.querySelectorAll('#sounds button')];
@@ -55,6 +57,9 @@
   let lastFrame = 0;
   let frame = 0;
   let volumeTimer = 0;
+  let awake = true;          // keep the screen on while ticking
+  let wakeLock = null;
+  let wakePending = false;
   let preview = null;        // a second player, used only to sample a sound while stopped
   let previewUrl = null;
 
@@ -65,10 +70,11 @@
     if (Number.isFinite(saved.spm)) spm = clamp(Math.round(saved.spm), MIN_SPM, MAX_SPM);
     if (Number.isFinite(saved.level)) level = clamp(Math.round(saved.level), 0, 100);
     if (Object.prototype.hasOwnProperty.call(SOUNDS, saved.sound)) sound = saved.sound;
+    if (typeof saved.awake === 'boolean') awake = saved.awake;
   } catch (e) { /* private browsing, or nothing saved yet */ }
 
   function save() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify({ spm, level, sound })); } catch (e) { /* not essential */ }
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ spm, level, sound, awake })); } catch (e) { /* not essential */ }
   }
 
   // One tick of the chosen sound, scaled so that every sound peaks at the same level.
@@ -288,6 +294,34 @@
     if (next) setTempo(next);
   }
 
+  // ---- Keeping the screen on ----
+  // A screen wake lock stops the phone dimming and auto-locking while the page is in front. The phone
+  // drops it whenever the page is hidden, so it is asked for again each time the page comes back.
+  const canStayAwake = 'wakeLock' in navigator;
+
+  async function syncWakeLock() {
+    if (!canStayAwake || wakePending) return;
+    const wanted = () => running && awake && document.visibilityState === 'visible';
+    if (!wanted()) keepAwakeNote.textContent = '';
+    if (wanted() && !wakeLock) {
+      wakePending = true;
+      try {
+        const lock = await navigator.wakeLock.request('screen');
+        lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null; });
+        wakeLock = lock;
+        keepAwakeNote.textContent = '';
+      } catch (e) {
+        keepAwakeNote.textContent = document.visibilityState === 'visible' ? '(refused by the phone)' : '';
+      }
+      wakePending = false;
+      if (!wanted()) syncWakeLock();   // stopped or switched off while the phone was answering
+    } else if (!wanted() && wakeLock) {
+      const lock = wakeLock;
+      wakeLock = null;
+      lock.release().catch(() => { /* already gone */ });
+    }
+  }
+
   function render() {
     readout.textContent = spm;
     down.disabled = spm <= MIN_SPM;
@@ -298,6 +332,7 @@
     toggle.setAttribute('aria-pressed', String(running));
     document.title = running ? spm + ' · Cadence' : 'Cadence';
     syncRunner();
+    syncWakeLock();
     if ('mediaSession' in navigator) {
       try {
         navigator.mediaSession.metadata = new MediaMetadata({
@@ -359,6 +394,12 @@
 
   // Ask iOS for the "playback" audio category: sounds with the silent switch on and in the background.
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* not supported */ }
+
+  keepAwake.checked = awake && canStayAwake;
+  keepAwake.disabled = !canStayAwake;
+  if (!canStayAwake) keepAwakeNote.textContent = '(not available in this browser)';
+  keepAwake.addEventListener('change', () => { awake = keepAwake.checked; save(); syncWakeLock(); });
+  document.addEventListener('visibilitychange', syncWakeLock);
 
   volume.value = level;
   volumeValue.textContent = level + '%';
