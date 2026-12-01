@@ -1,22 +1,19 @@
 (() => {
   const toggle = document.querySelector('#menu-toggle');
   const navigation = document.querySelector('#navigation');
-  // Above this width the links sit inline in the banner and the toggle is hidden (see styles.css).
-  const inlineNav = window.matchMedia('(min-width: 1000px)');
 
+  // The links live in a dropdown behind the menu button at every width (see styles.css).
   function setMenu(open, returnFocus = false) {
     if (!toggle || !navigation) return;
-    if (inlineNav.matches) open = false;
     toggle.setAttribute('aria-expanded', String(open));
     toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-    navigation.hidden = inlineNav.matches ? false : !open;
+    navigation.hidden = !open;
     navigation.classList.toggle('is-open', open);
-    if (returnFocus && !inlineNav.matches) toggle.focus({ preventScroll: true });
+    if (returnFocus) toggle.focus({ preventScroll: true });
   }
 
   if (toggle && navigation) {
     setMenu(false);
-    inlineNav.addEventListener('change', () => setMenu(false));
     toggle.addEventListener('click', () => setMenu(toggle.getAttribute('aria-expanded') !== 'true'));
     toggle.addEventListener('keydown', event => {
       if (event.key !== 'ArrowDown') return;
