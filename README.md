@@ -62,7 +62,8 @@ The product page for KeyPiece by TH, the legal entity management app. Unlike the
 it has no `noindex` and is listed in `sitemap.xml`. It is not linked from the main page.
 
 - `keypiece/index.html`: the whole page, with its styles and script inline. The chart in the opening section is drawn
-  in the page and steps through 2027 for part of the app's Alpenrose sample group. "Request a demo" opens an email
+  in the page and steps through 2027 for part of the app's Alpenrose sample group. The six use cases sit in a
+  carousel: a sideways scroller with tabs, arrow buttons, arrow keys and swipe. "Request a demo" opens an email
   to thomas@herr.net. Headline and body fonts load from Google Fonts.
 - `keypiece/img/`: six screenshots of the app showing the sample group, one per use case, taken from the build of
   30 November 2026.

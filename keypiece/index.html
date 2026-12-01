@@ -70,7 +70,6 @@ h3{font-weight:700;font-size:1.35rem;line-height:1.2;letter-spacing:-.01em}
 :focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:4px}
 .skip{position:absolute;left:-999px;top:8px;background:var(--navy);color:var(--paper);padding:.5em .9em;border-radius:6px;z-index:50}
 .skip:focus{left:8px}
-kbd{font:600 .8rem/1 var(--keys);padding:.32em .5em;border:1px solid var(--line);border-radius:6px;background:var(--white);color:var(--navy);white-space:nowrap}
 
 /* Buttons carry the chamfer of the T in the TH monogram */
 .btn{display:inline-flex;align-items:center;gap:.5em;white-space:nowrap;font:700 1.05rem/1 var(--body);text-decoration:none;padding:.95em 1.5em .95em 1.3em;background:var(--navy);color:var(--paper);clip-path:polygon(0 0,calc(100% - 13px) 0,100% 13px,100% 100%,0 100%);transition:background-color .18s ease}
@@ -170,20 +169,35 @@ kbd{font:600 .8rem/1 var(--keys);padding:.32em .5em;border:1px solid var(--line)
 .cases{padding-block:clamp(48px,6vw,88px);scroll-margin-top:var(--nav-h)}
 .sec-head{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(16px,3vw,48px);align-items:end}
 .sec-head p{font-size:1.2rem;color:var(--muted)}
-.uc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(36px,4.5vw,60px) clamp(24px,4vw,56px);margin-top:clamp(28px,3.5vw,44px)}
-.uc-shot{aspect-ratio:5/3;background:var(--white);border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 30px 50px -36px rgba(39,52,88,.5)}
+.car{margin-top:clamp(24px,3vw,40px);min-width:0}
+.car-bar{display:flex;align-items:center;gap:12px;border-bottom:2px solid var(--navy);padding-bottom:10px;min-width:0}
+.car-tabs{position:relative;display:flex;gap:6px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+.car-tabs::-webkit-scrollbar{display:none}
+.car-tabs button{flex:none;font:700 1rem/1 var(--body);color:var(--navy);background:none;border:0;border-radius:6px;padding:.62em .9em;cursor:pointer}
+.car-tabs button:hover{background:rgba(39,52,88,.08)}
+.car-tabs button[aria-current="true"]{background:var(--navy);color:var(--paper)}
+.car-arrows{display:flex;gap:6px;flex:none}
+.car-arrows button{width:40px;height:40px;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--navy);font:400 .85rem/1 var(--keys);cursor:pointer}
+.car-arrows button:hover:not(:disabled){border-color:var(--navy)}
+.car-arrows button:disabled{opacity:.35;cursor:default}
+.car-track{position:relative;display:flex;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;margin-top:clamp(20px,2.5vw,32px)}
+.car-track::-webkit-scrollbar{display:none}
+.car-slide{flex:0 0 100%;min-width:0;scroll-snap-align:start;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(20px,3.5vw,56px);align-items:center;padding:0 2px 48px}
+.car-text{min-width:0}
+.uc-shot{aspect-ratio:5/3;background:var(--white);border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 34px 44px -44px rgba(39,52,88,.6)}
 .uc-shot img{display:block;width:100%;height:100%;object-fit:cover;object-position:var(--pos,0 0)}
-.uc-eyebrow{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .9rem;margin-top:1.25rem;font:700 .8rem/1.3 var(--body);letter-spacing:.09em;text-transform:uppercase;color:var(--navy)}
-.uc-eyebrow span{display:inline-flex;align-items:center;gap:.5em}
-.uc-eyebrow kbd{letter-spacing:0}
-.uc h3{font-size:clamp(1.4rem,2.1vw,1.7rem);line-height:1.12;letter-spacing:-.018em;margin-top:.55rem}
-.uc p{margin-top:.6rem;color:var(--muted);line-height:1.45;max-width:34em}
-.uc-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:.9rem}
-.uc-tags li{font-weight:700;font-size:.92rem;line-height:1.3;color:var(--navy);background:var(--white);border:1px solid var(--line);border-radius:6px;padding:.22em .6em}
-.ask{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem 2rem;margin-top:clamp(36px,4.5vw,60px);padding-top:1.4rem;border-top:2px solid var(--navy)}
+.uc-eyebrow{font:700 .82rem/1.3 var(--body);letter-spacing:.09em;text-transform:uppercase;color:var(--navy)}
+.car-text h3{font-size:clamp(1.55rem,2.6vw,2.15rem);line-height:1.1;letter-spacing:-.02em;margin-top:.6rem}
+.car-text p:not(.uc-eyebrow){margin-top:.8rem;color:var(--muted);line-height:1.5;font-size:1.15rem}
+.uc-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:1.1rem}
+.uc-tags li{font-weight:700;font-size:.95rem;line-height:1.3;color:var(--navy);background:var(--white);border:1px solid var(--line);border-radius:6px;padding:.22em .6em}
+@media (max-width:800px){
+  .car-slide{grid-template-columns:minmax(0,1fr);align-items:start;gap:18px;padding-bottom:12px}
+  .uc-shot{box-shadow:none}
+}
+.ask{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem 2rem;margin-top:clamp(8px,1vw,16px);padding-top:1.4rem;border-top:2px solid var(--navy)}
 .ask p{font:700 1.3rem/1.2 var(--display);color:var(--navy);letter-spacing:-.012em}
 @media (max-width:900px){.sec-head{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:700px){.uc{grid-template-columns:minmax(0,1fr)}}
 
 /* ---------- All views ---------- */
 .views{background:var(--white);padding-block:clamp(48px,6vw,88px);scroll-margin-top:var(--nav-h)}
@@ -191,10 +205,9 @@ kbd{font:600 .8rem/1 var(--keys);padding:.32em .5em;border:1px solid var(--line)
 .menu li{display:flex;align-items:baseline;gap:.75rem;padding:.62rem 0;border-bottom:1px solid var(--line)}
 .menu b{font:700 1.08rem/1.25 var(--display);color:var(--navy);white-space:nowrap}
 .menu span{flex:1;min-width:0;color:var(--muted);font-size:1rem;line-height:1.3}
-.menu kbd{flex:none;background:var(--paper)}
 .menu .menu-plus{color:var(--muted);font-size:1rem;line-height:1.3}
 @media (max-width:700px){
-  .menu span,.menu kbd{display:none}
+  .menu span{display:none}
   .menu .menu-plus{grid-column:1 / -1}
 }
 
@@ -385,49 +398,77 @@ kbd{font:600 .8rem/1 var(--keys);padding:.32em .5em;border:1px solid var(--line)
       <h2>Start with the question you were just asked.</h2>
       <p>Six jobs KeyPiece does for tax, legal and treasury teams, all answered from the same dated structure.</p>
     </div>
-    <div class="uc">
-      <article>
-        <div class="uc-shot"><img src="img/chart.jpg" width="1400" height="834" loading="lazy" decoding="async" alt="The KeyPiece chart of a sample group on 12/31/2026, with one entity selected and its ownership chain and transfer pricing summary in a panel on the right."></div>
-        <p class="uc-eyebrow"><span>Chart <kbd>&#8984;1</kbd></span><span>Compare Dates <kbd>&#8984;5</kbd></span></p>
-        <h3>What did the group look like at year end?</h3>
-        <p>Set the As of date and KeyPiece draws the group as it stood that day. Pick two dates and it lists everything that changed between them.</p>
-        <ul class="uc-tags"><li>Shapes by U.S. tax classification</li><li>Overlays</li><li>PDF export</li></ul>
-      </article>
-      <article>
-        <div class="uc-shot"><img src="img/arrangements.jpg" width="1600" height="723" loading="lazy" decoding="async" alt="The Intercompany view listing arrangements with their parties, dates, what each is documented by, and the transfer pricing method."></div>
-        <p class="uc-eyebrow"><span>Intercompany <kbd>&#8984;3</kbd></span></p>
-        <h3>Is every intercompany transaction documented?</h3>
-        <p>Record each arrangement with its parties, method and yearly amounts, and what it is documented by: a signed agreement, a TP policy, invoice terms, or nothing written at all.</p>
-        <ul class="uc-tags"><li>TP policies with versions</li><li>Master agreements</li><li>Country documentation rules</li><li>Local File export</li></ul>
-      </article>
-      <article>
-        <div class="uc-shot" style="--pos:50% 0"><img src="img/slide.jpg" width="1280" height="720" loading="lazy" decoding="async" alt="An exported step-plan slide titled Step 5: Merge, with the entities the step touches on the left and what happens on the right."></div>
-        <p class="uc-eyebrow"><span>Reorg Planner <kbd>&#8984;7</kbd></span></p>
-        <h3>What happens at each step of the reorganization?</h3>
-        <p>Plan a reorganization or an acquisition as dated steps over the live structure. The live records stay untouched until you adopt the plan.</p>
-        <ul class="uc-tags"><li>Nine kinds of step</li><li>Warnings on every step</li><li>Step plan as PDF slides</li></ul>
-      </article>
-      <article>
-        <div class="uc-shot"><img src="img/repatriation.jpg" width="1600" height="701" loading="lazy" decoding="async" alt="The Repatriation view for a dividend from Chile: the best route to the top company with withholding tax and cash after each hop."></div>
-        <p class="uc-eyebrow"><span>Repatriation <kbd>&#8997;&#8984;4</kbd></span></p>
-        <h3>What does it cost to bring the cash home?</h3>
-        <p>Choose the paying entity and the dividend. KeyPiece finds every route up the ownership chain to the top company and ranks them by the cash that arrives.</p>
-        <ul class="uc-tags"><li>Withholding tax hop by hop</li><li>Confirmed, assumed or unknown</li><li>With and without a reorg</li></ul>
-      </article>
-      <article>
-        <div class="uc-shot"><img src="img/hybrids.jpg" width="1600" height="758" loading="lazy" decoding="async" alt="The Hybrids view: mismatch flags with the entities, the payment, the tax at risk and the rules that may apply."></div>
-        <p class="uc-eyebrow"><span>Hybrids <kbd>&#8997;&#8984;3</kbd></span></p>
-        <h3>Where could an anti-hybrid rule bite?</h3>
-        <p>KeyPiece works out how each country treats each entity, then screens the structure and the intercompany payments for mismatches.</p>
-        <ul class="uc-tags"><li>Eight kinds of flag</li><li>U.S. &sect;267A to ATAD 2</li><li>Tax at risk</li></ul>
-      </article>
-      <article>
-        <div class="uc-shot" style="--pos:100% 0"><img src="img/open-years.jpg" width="1600" height="758" loading="lazy" decoding="async" alt="The open-years grid: entities by country against the last ten tax years, each marked closed, open, TP only, under audit or in MAP."></div>
-        <p class="uc-eyebrow"><span>Controversy <kbd>&#8997;&#8984;7</kbd></span><span>Calendar <kbd>&#8679;&#8984;K</kbd></span></p>
-        <h3>Which years are still open, and what is due next?</h3>
-        <p>Track audits, appeals, APAs and MAP cases issue by issue, with every deadline in one calendar.</p>
-        <ul class="uc-tags"><li>Open-years grid</li><li>Amounts and reserves</li><li>Deadline checks</li><li>Calendar export</li></ul>
-      </article>
+    <div class="car" id="car" role="region" aria-roledescription="carousel" aria-label="Use cases">
+      <div class="car-bar">
+        <div class="car-tabs" id="car-tabs">
+          <button type="button" data-i="0" aria-current="true">Structure</button>
+          <button type="button" data-i="1">Intercompany</button>
+          <button type="button" data-i="2">Reorg and M&amp;A</button>
+          <button type="button" data-i="3">Repatriation</button>
+          <button type="button" data-i="4">Hybrids</button>
+          <button type="button" data-i="5">Controversy</button>
+        </div>
+        <div class="car-arrows">
+          <button type="button" id="car-prev" aria-label="Previous use case" disabled>&#9664;</button>
+          <button type="button" id="car-next" aria-label="Next use case">&#9654;</button>
+        </div>
+      </div>
+      <div class="car-track" id="car-track" tabindex="0" aria-label="Use cases, scroll sideways">
+        <article class="car-slide" role="group" aria-roledescription="slide" aria-label="1 of 6: Structure">
+          <div class="uc-shot"><img src="img/chart.jpg" width="1400" height="834" decoding="async" alt="The KeyPiece chart of a sample group on 12/31/2026, with one entity selected and its ownership chain and transfer pricing summary in a panel on the right."></div>
+          <div class="car-text">
+            <p class="uc-eyebrow">Chart &#183; Compare Dates</p>
+            <h3>What did the group look like at year end?</h3>
+            <p>Set the As of date and KeyPiece draws the group as it stood that day. Pick two dates and it lists everything that changed between them.</p>
+            <ul class="uc-tags"><li>Shapes by U.S. tax classification</li><li>Overlays</li><li>PDF export</li></ul>
+          </div>
+        </article>
+        <article class="car-slide" role="group" aria-roledescription="slide" aria-label="2 of 6: Intercompany">
+          <div class="uc-shot"><img src="img/arrangements.jpg" width="1600" height="723" decoding="async" alt="The Intercompany view listing arrangements with their parties, dates, what each is documented by, and the transfer pricing method."></div>
+          <div class="car-text">
+            <p class="uc-eyebrow">Intercompany</p>
+            <h3>Is every intercompany transaction documented?</h3>
+            <p>Record each arrangement with its parties, method and yearly amounts, and what it is documented by: a signed agreement, a TP policy, invoice terms, or nothing written at all.</p>
+            <ul class="uc-tags"><li>TP policies with versions</li><li>Master agreements</li><li>Country documentation rules</li><li>Local File export</li></ul>
+          </div>
+        </article>
+        <article class="car-slide" role="group" aria-roledescription="slide" aria-label="3 of 6: Reorg and M&amp;A">
+          <div class="uc-shot" style="--pos:50% 0"><img src="img/slide.jpg" width="1280" height="720" decoding="async" alt="An exported step-plan slide titled Step 5: Merge, with the entities the step touches on the left and what happens on the right."></div>
+          <div class="car-text">
+            <p class="uc-eyebrow">Reorg Planner</p>
+            <h3>What happens at each step of the reorganization?</h3>
+            <p>Plan a reorganization or an acquisition as dated steps over the live structure. The live records stay untouched until you adopt the plan.</p>
+            <ul class="uc-tags"><li>Nine kinds of step</li><li>Warnings on every step</li><li>Step plan as PDF slides</li></ul>
+          </div>
+        </article>
+        <article class="car-slide" role="group" aria-roledescription="slide" aria-label="4 of 6: Repatriation">
+          <div class="uc-shot"><img src="img/repatriation.jpg" width="1600" height="701" decoding="async" alt="The Repatriation view for a dividend from Chile: the best route to the top company with withholding tax and cash after each hop."></div>
+          <div class="car-text">
+            <p class="uc-eyebrow">Repatriation</p>
+            <h3>What does it cost to bring the cash home?</h3>
+            <p>Choose the paying entity and the dividend. KeyPiece finds every route up the ownership chain to the top company and ranks them by the cash that arrives.</p>
+            <ul class="uc-tags"><li>Withholding tax hop by hop</li><li>Confirmed, assumed or unknown</li><li>With and without a reorg</li></ul>
+          </div>
+        </article>
+        <article class="car-slide" role="group" aria-roledescription="slide" aria-label="5 of 6: Hybrids">
+          <div class="uc-shot"><img src="img/hybrids.jpg" width="1600" height="758" decoding="async" alt="The Hybrids view: mismatch flags with the entities, the payment, the tax at risk and the rules that may apply."></div>
+          <div class="car-text">
+            <p class="uc-eyebrow">Hybrids</p>
+            <h3>Where could an anti-hybrid rule bite?</h3>
+            <p>KeyPiece works out how each country treats each entity, then screens the structure and the intercompany payments for mismatches.</p>
+            <ul class="uc-tags"><li>Eight kinds of flag</li><li>U.S. &sect;267A to ATAD 2</li><li>Tax at risk</li></ul>
+          </div>
+        </article>
+        <article class="car-slide" role="group" aria-roledescription="slide" aria-label="6 of 6: Controversy">
+          <div class="uc-shot" style="--pos:100% 0"><img src="img/open-years.jpg" width="1600" height="758" decoding="async" alt="The open-years grid: entities by country against the last ten tax years, each marked closed, open, TP only, under audit or in MAP."></div>
+          <div class="car-text">
+            <p class="uc-eyebrow">Controversy &#183; Calendar</p>
+            <h3>Which years are still open, and what is due next?</h3>
+            <p>Track audits, appeals, APAs and MAP cases issue by issue, with every deadline in one calendar.</p>
+            <ul class="uc-tags"><li>Open-years grid</li><li>Amounts and reserves</li><li>Deadline checks</li><li>Calendar export</li></ul>
+          </div>
+        </article>
+      </div>
     </div>
     <div class="ask">
       <p>See any of these on the Alpenrose sample group.</p>
@@ -444,19 +485,19 @@ kbd{font:600 .8rem/1 var(--keys);padding:.32em .5em;border:1px solid var(--line)
       <p>This is the app&rsquo;s View menu. Every view reads the same dated records, so a change made once shows up everywhere.</p>
     </div>
     <ul class="menu">
-      <li><b>Chart</b><span>the group on the As of date</span><kbd>&#8984;1</kbd></li>
-      <li><b>Entities</b><span>legal, tax and treasury details</span><kbd>&#8984;2</kbd></li>
-      <li><b>Intercompany</b><span>arrangements, policies and country rules</span><kbd>&#8984;3</kbd></li>
-      <li><b>Financing</b><span>outside debt and guarantors</span><kbd>&#8984;4</kbd></li>
-      <li><b>Repatriation</b><span>dividend routes and withholding tax</span><kbd>&#8997;&#8984;4</kbd></li>
-      <li><b>Compare Dates</b><span>what changed between two dates</span><kbd>&#8984;5</kbd></li>
-      <li><b>Org Units</b><span>segments, divisions and regions</span><kbd>&#8984;6</kbd></li>
-      <li><b>Reorg Planner</b><span>reorganizations and acquisitions as steps</span><kbd>&#8984;7</kbd></li>
-      <li><b>Hybrids</b><span>mismatch flags and the rules that may apply</span><kbd>&#8997;&#8984;3</kbd></li>
-      <li><b>Controversy</b><span>audits, APAs, MAP cases and open years</span><kbd>&#8997;&#8984;7</kbd></li>
-      <li><b>Calendar</b><span>every deadline and expiry</span><kbd>&#8679;&#8984;K</kbd></li>
-      <li><b>Checks</b><span>problems found on the As of date</span><kbd>&#8984;8</kbd></li>
-      <li><b>Change Log</b><span>who changed what, and when</span><kbd>&#8984;9</kbd></li>
+      <li><b>Chart</b><span>the group on the As of date</span></li>
+      <li><b>Entities</b><span>legal, tax and treasury details</span></li>
+      <li><b>Intercompany</b><span>arrangements, policies and country rules</span></li>
+      <li><b>Financing</b><span>outside debt and guarantors</span></li>
+      <li><b>Repatriation</b><span>dividend routes and withholding tax</span></li>
+      <li><b>Compare Dates</b><span>what changed between two dates</span></li>
+      <li><b>Org Units</b><span>segments, divisions and regions</span></li>
+      <li><b>Reorg Planner</b><span>reorganizations and acquisitions as steps</span></li>
+      <li><b>Hybrids</b><span>mismatch flags and the rules that may apply</span></li>
+      <li><b>Controversy</b><span>audits, APAs, MAP cases and open years</span></li>
+      <li><b>Calendar</b><span>every deadline and expiry</span></li>
+      <li><b>Checks</b><span>problems found on the As of date</span></li>
+      <li><b>Change Log</b><span>who changed what, and when</span></li>
       <li class="menu-plus">Plus Find from any view, Excel import with a dry run, thirteen exports to PDF, Excel and calendar, and searchable help.</li>
     </ul>
   </div>
@@ -515,7 +556,7 @@ kbd{font:600 .8rem/1 var(--keys);padding:.32em .5em;border:1px solid var(--line)
         <a href="#use-cases">Use cases</a><a href="#views">All views</a><a href="#your-data">Your data</a>
       </nav>
       <p>KeyPiece does not give tax or legal advice. The withholding rates, statute rules, anti-hybrid rules and country documentation rules that come with it are starting points researched in November 2026. Check them against the law and the treaties before relying on them.</p>
-      <p>Every screen on this page shows the Alpenrose Group, fictional sample data. Shortcuts are shown for the Mac; on Windows use Ctrl for &#8984; and Alt for &#8997;.</p>
+      <p>Every screen on this page shows the Alpenrose Group, fictional sample data.</p>
     </div>
   </div>
 </footer>
@@ -614,6 +655,64 @@ kbd{font:600 .8rem/1 var(--keys);padding:.32em .5em;border:1px solid var(--line)
         }, 1900);
       }, 1400);
     }
+  }
+
+  /* ---- Use-case carousel: a native sideways scroller with tabs and arrows ---- */
+  var track = document.getElementById('car-track');
+  if (track) {
+    var car = document.getElementById('car');
+    var tabBox = document.getElementById('car-tabs');
+    var tabs = tabBox.querySelectorAll('button');
+    var cPrev = document.getElementById('car-prev');
+    var cNext = document.getElementById('car-next');
+    var last = track.querySelectorAll('.car-slide').length - 1;
+    var cur = 0, target = null, release = null, ticking = false;
+    var glide = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth';
+
+    var mark = function (i) {
+      cur = i;
+      for (var k = 0; k < tabs.length; k++) {
+        if (k === i) tabs[k].setAttribute('aria-current', 'true'); else tabs[k].removeAttribute('aria-current');
+      }
+      cPrev.disabled = i === 0;
+      cNext.disabled = i === last;
+      if (tabBox.scrollWidth > tabBox.clientWidth) tabBox.scrollTo({ left: tabs[i].offsetLeft - 12, behavior: glide });
+    };
+    var go = function (i) {
+      i = Math.max(0, Math.min(last, i));
+      target = i;
+      clearTimeout(release);
+      release = setTimeout(function () { target = null; sync(); }, 1200);
+      track.scrollTo({ left: i * track.clientWidth, behavior: glide });
+      mark(i);
+    };
+    var sync = function () {
+      var i = Math.max(0, Math.min(last, Math.round(track.scrollLeft / track.clientWidth)));
+      if (target !== null) { if (i === target) target = null; return; }
+      if (i !== cur) mark(i);
+    };
+    track.addEventListener('scroll', function () {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () { ticking = false; sync(); });
+    });
+    /* A swipe, drag or wheel on the pictures takes over from a tab or arrow click. */
+    ['wheel', 'touchstart', 'pointerdown'].forEach(function (ev) {
+      track.addEventListener(ev, function () { target = null; }, { passive: true });
+    });
+    tabBox.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (b) go(parseInt(b.getAttribute('data-i'), 10));
+    });
+    cPrev.addEventListener('click', function () { go(cur - 1); });
+    cNext.addEventListener('click', function () { go(cur + 1); });
+    car.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      go(cur + (e.key === 'ArrowRight' ? 1 : -1));
+      if (e.target.closest && e.target.closest('#car-tabs')) tabs[cur].focus();
+    });
+    window.addEventListener('resize', function () { track.scrollTo({ left: cur * track.clientWidth }); });
   }
 
   /* ---- Mark the section in view ---- */
