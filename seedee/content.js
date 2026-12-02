@@ -39,7 +39,13 @@ window.SeeDee = (function () {
     cpu: 'M7 7h10v10H7zM10 10h4v4h-4zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4',
     digger: 'M3 18h12a2 2 0 0 0 0-4H3a2 2 0 0 0 0 4zM5 14V9h5l2 5M14 12l5-7 2 4-2 2',
     key: 'M21 8.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0zM15 11L4 21M6.5 18.7l2 2.2M9.5 16l2 2.2',
-    dice: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01'
+    dice: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01',
+    mountain: 'M2 20l7-12 4 6.5 2.5-3.5L22 20zM9 8l2 3.4',
+    briefcase: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16',
+    bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.3 1 2.1h5c0-.8.4-1.6 1-2.1A6 6 0 0 0 12 3z',
+    cap: 'M2 9l10-5 10 5-10 5zM6 11.5V16c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-4.5M22 9v5',
+    compass: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z',
+    link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'
   };
 
   const LANES = [
@@ -195,5 +201,34 @@ window.SeeDee = (function () {
       'the Rockies', 'the Sierra Nevada', 'the Matterhorn', 'the Eiger', 'the Jungfrau', 'the Säntis', 'Zermatt', 'St. Moritz', 'Davos', 'Interlaken']
   };
 
-  return { ICON, LANES, PRODUCTS, CASES, HISTORY, ALIAS, ROLES, TEAMS, ANCHORS, BUSINESS, FLOW, PRICE, RISK };
+  // The opening page: who is leading the climb.
+  const GUIDE = {
+    name: 'Thomas Herr', role: 'Your guide for this climb', photo: '../assets/thomas-herr.webp',
+    facts: [
+      { icon: 'flag', t: 'Swiss American' },
+      { icon: 'mountain', t: 'Likes to hike, hence the mountain' },
+      { icon: 'briefcase', t: '30+ years in transfer pricing and valuation' },
+      { icon: 'building', t: 'Former Principal and National Leader of Transfer Pricing Services at KPMG US' },
+      { icon: 'bulb', t: 'Named inventor on a U.S. patent for AI-driven comparable company identification' },
+      { icon: 'cap', t: 'CFA charterholder. Master’s degrees from the University of St. Gallen and Johns Hopkins SAIS' },
+      { icon: 'compass', t: 'Now an independent adviser on transfer pricing and AI' }
+    ]
+  };
+
+  // Results of the same four cases from the author's LinkedIn survey, read from the charts in
+  // "Part 2: Wrestling Proteus" (published July 2026). Counts per case; the Case B regional split
+  // is given in the article as percentages.
+  const SURVEY = {
+    title: 'Part 2: Wrestling Proteus', when: 'LinkedIn, July 2026', n: 55,
+    url: 'https://www.linkedin.com/pulse/part-2-wrestling-proteus-thomas-herr-6tb4f/',
+    cases: { A: { yes: 53, no: 0, unc: 2 }, B: { yes: 22, no: 17, unc: 16 }, C: { yes: 18, no: 24, unc: 13 }, D: { yes: 6, no: 43, unc: 6 } },
+    regionB: [{ name: 'North America', n: 21, yes: 57, no: 10, unc: 33 }, { name: 'Europe', n: 19, yes: 32, no: 47, unc: 21 }],
+    who: {
+      role: { title: 'Where they work', icon: 'briefcase', rows: [['Consultancy or law firm', 40], ['In house', 8], ['Other', 4], ['Tax authority', 1], ['Academia', 1], ['Not stated', 1]] },
+      experience: { title: 'Years in transfer pricing', icon: 'cap', rows: [['More than 15', 23], ['5 to 15', 21], ['0 to 5', 10], ['Not stated', 1]] },
+      region: { title: 'Where they are', icon: 'compass', rows: [['North America', 21], ['Europe', 19], ['Asia', 9], ['Other', 5], ['Not stated', 1]] }
+    }
+  };
+
+  return { ICON, LANES, PRODUCTS, CASES, HISTORY, ALIAS, GUIDE, SURVEY, ROLES, TEAMS, ANCHORS, BUSINESS, FLOW, PRICE, RISK };
 })();

@@ -83,6 +83,7 @@
 
   /* ---------- steps ---------- */
   const STEPS = [
+    { id: 'guide', k: 'Your guide', t: 'Meet your guide for the climb.', render: guide, solo: true },
     { id: 'business', k: 'The business', t: 'Premium machine tools, sold on engineering and reliability.', render: business },
     { id: 'flow', k: 'The flow', t: 'Company A buys from outside makers and sells two ways.', render: flow },
     { id: 'price', k: 'The price puzzle', t: 'At the Country D price, Company B would lose money.', render: price },
@@ -92,9 +93,12 @@
   ].concat(CASES.map((c, i) => ({ id: 'case-' + c.k.toLowerCase(), k: 'Case ' + c.k, t: c.cap, render: cases, caseIdx: i })),
     [{ id: 'almost', k: 'Almost there', t: 'We are almost at the summit.', render: almost, secret: true, solo: true },
       { id: 'hidden-path', k: 'Hidden path', t: 'Case D has a history.', render: hiddenPath, secret: true },
-      { id: 'summit', k: 'Summit', t: 'Where did you tip? Where did everyone else?', render: summit }]);
+      { id: 'summit', k: 'Summit', t: 'Where did you tip? Where did everyone else?', render: summit },
+      { id: 'linkedin', k: 'LinkedIn survey', t: D.SURVEY.n + ' practitioners answered the same four cases.', render: linkedin }]);
   const FIRST_CASE = STEPS.findIndex(x => x.render === cases);
-  const ALMOST = STEPS.findIndex(x => x.id === 'almost'), SECRET = STEPS.findIndex(x => x.id === 'hidden-path'), LAST = STEPS.length - 1;
+  const ALMOST = STEPS.findIndex(x => x.id === 'almost'), SECRET = STEPS.findIndex(x => x.id === 'hidden-path');
+  // TOP: the summit. END: the last step, the LinkedIn survey, which opens once the summit is open.
+  const TOP = STEPS.findIndex(x => x.id === 'summit'), END = STEPS.length - 1;
   // The hidden path is drawn on the ridge only after the "almost there" page has revealed it in this
   // visit. It starts hidden every time, also for someone who walked it on an earlier visit.
   let revealed = false;
@@ -105,12 +109,13 @@
   const shown = i => !STEPS[i].secret || unlocked() || adminView;
   // casesOpen: has the administrator started the cases? null until the first answer from the store.
   // While it is not true, everyone waits on the ground rules; the page checks every few seconds.
-  let casesOpen = null, gateTimer = null;
+  // summitState: is the summit open? null until known.
+  let casesOpen = null, summitState = null, gateTimer = null;
   function watchGate() {
     clearInterval(gateTimer); gateTimer = null;
     const apply = st => {
       const before = casesOpen;
-      casesOpen = !!st.cases;
+      casesOpen = !!st.cases; summitState = !!st.open;
       if (casesOpen) { clearInterval(gateTimer); gateTimer = null; }
       if (before !== casesOpen && state.step >= 0) { renderRidge(); renderPager(); rulesNote(); }
     };
@@ -120,21 +125,21 @@
   }
   // The furthest step that may be opened: nobody gets past a case they have not answered.
   function limit() {
-    if (adminView) return LAST; // the administrator may look at any step
+    if (adminView) return END; // the administrator may look at any step
     if (casesOpen !== true) return FIRST_CASE - 1; // held on the ground rules until the cases are started
     const v = store.myVotes();
     for (let c = 0; c < CASES.length; c++) if (!v[CASES[c].k]) return FIRST_CASE + c;
-    return LAST;
+    return summitState === true ? END : TOP; // nothing beyond the summit until it is open
   }
   function neighbour(from, dir) {
     let i = from + dir;
-    while (i >= 0 && i <= LAST && !shown(i)) i += dir;
-    return i < 0 || i > LAST ? from : i;
+    while (i >= 0 && i <= END && !shown(i)) i += dir;
+    return i < 0 || i > END ? from : i;
   }
 
   function go(i) {
-    i = Math.max(0, Math.min(LAST, limit(), i));
-    if (!shown(i)) i = LAST;
+    i = Math.max(0, Math.min(END, limit(), i));
+    if (!shown(i)) i = TOP;
     if (i === SECRET) revealed = true;
     const prev = STEPS[state.step], next = STEPS[i];
     if (state.step === i) return;
@@ -175,7 +180,7 @@
   const RIDGE = [[760, 491], [800, 475], [834, 461.5], [852, 459], [878, 450], [912, 433.5], [926, 425.5], [934, 421.5], [947, 424], [970, 430], [991, 421.5], [999, 415], [1011, 409], [1031, 411], [1049, 401.5], [1061, 400.5], [1075, 394.5], [1088, 396.5], [1106, 388], [1138, 351], [1156, 342], [1159, 341.5], [1189, 349.5], [1219, 338], [1230, 336], [1238, 333], [1261, 338], [1270, 336.5], [1287, 330], [1304, 316], [1319, 305.5], [1329, 302.5], [1350, 290.5], [1361, 286], [1376, 290], [1385, 285], [1393, 279.5], [1405, 271.5], [1428, 264], [1446, 270.5], [1460, 282.5], [1473, 288.5], [1486, 303.5], [1498, 307], [1505, 307], [1510, 305], [1518, 306], [1531, 312.5], [1557, 332.5], [1580, 348], [1597, 359], [1616, 365]];
   const SPUR = [[1043, 465], [1080, 452.5], [1110, 442], [1150, 427.5], [1180, 417.5], [1210, 405.5], [1240, 386.5], [1250, 378], [1260, 367], [1270, 364.5], [1295, 359], [1310, 364], [1340, 375], [1370, 384.5], [1400, 392], [1420, 398], [1440, 408], [1460, 418], [1480, 425], [1500, 433.5], [1530, 447.5], [1560, 462.5]];
   const VB = { x: 745, y: 205, w: 815, h: 295 };
-  const STOP_X = [792, 850, 908, 966, 1024, 1082, 1150, 1222, 1294, 1366];
+  const STOP_X = [786, 838, 890, 942, 994, 1046, 1098, 1150, 1222, 1294, 1366];
   const SUMMIT = [1428, 222];
   function ridgeY(x) {
     for (let i = 1; i < RIDGE.length; i++) {
@@ -186,7 +191,7 @@
   }
   // The hidden stop sits on the far side of the summit, reached by a tunnel from Case D.
   const HIDDEN = [1484, ridgeY(1484)], TUNNEL = [[1398, 318], [1446, 326]];
-  const STOPS = STEPS.map((st, i) => (i === SECRET ? HIDDEN : i === ALMOST ? [1400, ridgeY(1400)] : st.id === 'summit' ? SUMMIT : [STOP_X[i], ridgeY(STOP_X[i])]));
+  const STOPS = STEPS.map((st, i) => (i === SECRET ? HIDDEN : i === ALMOST ? [1400, ridgeY(1400)] : st.id === 'summit' ? SUMMIT : st.id === 'linkedin' ? [1538, ridgeY(1538)] : [STOP_X[i], ridgeY(STOP_X[i])]));
   const DSTOP = STOPS[FIRST_CASE + 3];
   const stopEls = [];
   let climbed = null, secretLine = null;
@@ -200,12 +205,12 @@
       s('polyline', { points: '1428,264 1428,216' }),
       secretLine, climbed));
     STEPS.forEach((st, i) => {
-      const kind = i === SECRET ? 'case secret' : st.render === cases ? 'case' : st.id === 'summit' ? 'flag' : 'pip';
+      const kind = i === SECRET ? 'case secret' : st.render === cases ? 'case' : st.id === 'summit' || st.id === 'linkedin' ? 'flag' : 'pip';
       const b = h('button', {
         class: 'wp ' + kind, type: 'button', id: 'stop-' + st.id, 'aria-label': st.k, title: st.k,
         style: 'left:' + ((STOPS[i][0] - VB.x) / VB.w * 100) + '%;top:' + ((STOPS[i][1] - VB.y) / VB.h * 100) + '%',
         on: { click: () => go(i) }
-      }, i === SECRET ? icon('key') : kind === 'case' ? CASES[st.caseIdx].k : kind === 'flag' ? icon('flag') : null);
+      }, i === SECRET ? icon('key') : kind === 'case' ? CASES[st.caseIdx].k : kind === 'flag' ? icon(st.id === 'linkedin' ? 'fin' : 'flag') : null);
       stopEls.push(b); ridge.append(b);
     });
   }
@@ -224,9 +229,20 @@
     secretLine.style.display = shown(SECRET) && revealed ? '' : 'none';
     const x = i === SECRET ? DSTOP[0] : STOPS[i][0], pts = RIDGE.filter(p => p[0] < Math.min(x, 1428));
     if (STEPS[i].id === 'summit') pts.push([1428, 264], SUMMIT);
+    else if (STEPS[i].id === 'linkedin') pts.push([1428, 264], ...RIDGE.filter(p => p[0] > 1428 && p[0] < x), STOPS[i]);
     else if (i === SECRET) pts.push(DSTOP, TUNNEL[0], TUNNEL[1], HIDDEN);
     else pts.push(STOPS[i]);
     climbed.setAttribute('points', pts.map(p => p.join(',')).join(' '));
+  }
+
+  /* ---------- step: your guide ---------- */
+  function guide(stage) {
+    const G = D.GUIDE;
+    stage.append(h('div', { class: 'panel guide' },
+      h('img', { class: 'gphoto', src: G.photo, width: 480, height: 480, alt: G.name }),
+      h('div', { class: 'gtext' },
+        h('h2', null, G.name), h('p', { class: 'grole' }, G.role),
+        h('ul', null, ...G.facts.map(f => h('li', null, icon(f.icon), h('span', null, f.t)))))));
   }
 
   /* ---------- step: the business ---------- */
@@ -791,7 +807,7 @@
     const cta = h('div', { class: 'panel almostcta' },
       h('p', null, 'Case D has a history. Walk it before you reach the top.'),
       h('div', { class: 'almostbtns' },
-        h('button', { class: 'ghost', type: 'button', id: 'skip-path', on: { click: () => go(LAST) } }, 'Straight to the summit'),
+        h('button', { class: 'ghost', type: 'button', id: 'skip-path', on: { click: () => go(TOP) } }, 'Straight to the summit'),
         h('button', { class: 'primary', type: 'button', id: 'take-path', on: { click: () => go(SECRET) } }, icon('key'), 'Take the hidden path', icon('right'))));
     stage.append(h('div', { class: 'panel almost' }, svg), cta);
     const timers = [];
@@ -968,7 +984,8 @@
       clearInterval(timer); timer = null;
       stage.replaceChildren(); side.replaceChildren(); detailEl = null;
       $('cols').classList.remove('solo');
-      $('cap').textContent = STEPS[LAST].t;
+      $('cap').textContent = STEPS[TOP].t;
+      summitState = true; renderRidge(); renderPager();
       inner = summitOpen(stage, side);
     }
     function wait() {
@@ -1084,6 +1101,85 @@
     return () => { alive = false; };
   }
 
+  /* ---------- step: the LinkedIn survey ---------- */
+  // The same four cases as answered by the practitioners in the author's LinkedIn survey, next to this room.
+  function linkedin(stage, side) {
+    const SV = D.SURVEY, pct = (t, k) => { const n = t.yes + t.no + t.unc; return n ? Math.round(t[k] / n * 100) : null; };
+    let alive = true, room = null, w = 0;
+    const rowsEl = h('div', { class: 'duo' }), chartEl = h('div'), roomN = h('small');
+    const share = t => ANSWERS.map(([k, label]) => label + ' ' + (pct(t, k) === null ? '–' : pct(t, k) + '%') + ' (' + t[k] + ')').join(', ');
+    const clearSel = () => stage.querySelectorAll('.sel').forEach(el => el.classList.remove('sel'));
+    function pctBar(r) { // a bar from percentages
+      const bar = h('div', { class: 'bar', role: 'img', 'aria-label': 'Yes ' + r.yes + '%, No ' + r.no + '%, Unclear ' + r.unc + '%' });
+      ANSWERS.forEach(([k]) => { if (r[k]) { const seg = h('i', { class: k }, h('b', null, r[k] + '%')); seg.style.flexGrow = r[k]; bar.append(seg); } });
+      return bar;
+    }
+    function drawRows() {
+      rowsEl.replaceChildren(...CASES.map(cs => {
+        const li = SV.cases[cs.k], rm = room ? room[cs.k] : { yes: 0, no: 0, unc: 0 }, rn = rm.yes + rm.no + rm.unc;
+        const row = h('button', { class: 'duorow', type: 'button', id: 'duo-' + cs.k, on: { click: () => {
+          clearSel(); row.classList.add('sel');
+          showDetail({ title: 'Case ' + cs.k, tag: CASES.find(x => x.k === cs.k).cap, lines: ['LinkedIn survey: ' + share(li) + '.', rn ? 'This room: ' + share(rm) + '.' : 'This room: no answers yet.'] });
+        } } }, h('span', { class: 'cl' }, cs.k),
+          h('span', { class: 'duobars' },
+            h('span', { class: 'duoline' }, h('em', null, 'LinkedIn'), crowdBar(li).bar, h('b', null, pct(li, 'yes') + '%')),
+            h('span', { class: 'duoline' }, h('em', null, 'This room'), crowdBar(rm).bar, h('b', null, rn ? pct(rm, 'yes') + '%' : '–'))));
+        return row;
+      }));
+      const most = room ? Math.max(...CASES.map(cs => room[cs.k].yes + room[cs.k].no + room[cs.k].unc)) : 0;
+      roomN.textContent = 'LinkedIn n = ' + SV.n + ' · this room up to ' + most;
+    }
+    // Share answering Yes across the four cases: the survey against this room.
+    function drawChart() {
+      const nw = Math.max(260, chartEl.clientWidth);
+      if (nw === w && chartEl.firstChild && !drawChart.dirty) return;
+      w = nw; drawChart.dirty = false;
+      const H = 250, m = { l: 40, r: 30, t: 26, b: 46 }, pad = 30;
+      const x = i => m.l + pad + i * (w - m.l - m.r - pad * 2) / 3, y = v => m.t + (100 - v) * (H - m.t - m.b) / 100;
+      const svg = s('svg', { class: 'chart yeschart', viewBox: '0 0 ' + w + ' ' + H, role: 'img', 'aria-label': 'Share answering Yes in each case, LinkedIn survey and this room.' });
+      [0, 50, 100].forEach(v => svg.append(s('line', { class: v ? 'axis' : 'zero', x1: m.l, x2: w - m.r, y1: y(v), y2: y(v) }), s('text', { x: m.l - 7, y: y(v) + 4, 'text-anchor': 'end' }, v + '%')));
+      CASES.forEach((cs, i) => svg.append(s('text', { class: 'strong', x: x(i), y: H - 8, 'text-anchor': 'middle' }, cs.k)));
+      const series = [{ cls: 'li', vals: CASES.map(cs => pct(SV.cases[cs.k], 'yes')), dy: -10 }, { cls: 'rm', vals: CASES.map(cs => (room ? pct(room[cs.k], 'yes') : null)), dy: 18 }];
+      series.forEach(sr => {
+        const pts = sr.vals.map((v, i) => (v === null ? null : [x(i), y(v)])).filter(Boolean);
+        if (pts.length > 1) svg.append(s('polyline', { class: 'ys ' + sr.cls, points: pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') }));
+      });
+      series.forEach((sr, si) => sr.vals.forEach((v, i) => {
+        if (v === null) return;
+        const other = series[1 - si].vals[i], above = other === null ? si === 0 : v > other || (v === other && si === 0);
+        svg.append(s('circle', { class: 'yd ' + sr.cls, cx: x(i), cy: y(v), r: 5.5 }),
+          s('text', { class: 'strong', x: x(i), y: y(v) + (above ? -10 : 19), 'text-anchor': 'middle' }, v + '%'));
+      }));
+      chartEl.replaceChildren(svg);
+    }
+    const who = h('div', { class: 'tiles' }, ...Object.keys(SV.who).map(k => {
+      const g = SV.who[k], top = Math.max(...g.rows.map(r => r[1]));
+      const t = h('button', { class: 'tile', type: 'button', id: 'who-' + k, on: { click: () => {
+        clearSel(); t.classList.add('sel');
+        showDetail({ title: g.title, tag: SV.n + ' respondents', extra: h('div', { class: 'aprog' }, ...g.rows.map(([label, n]) => {
+          const f = h('i'); f.style.width = (n / top * 100) + '%';
+          return h('div', { class: 'arow' }, h('span', null, label), h('span', { class: 'abar' }, f), h('b', null, String(n)));
+        })) });
+      } } }, icon(g.icon), g.title);
+      return t;
+    }));
+    stage.append(
+      h('div', { class: 'panel' }, h('div', { class: 'ptitle' }, 'Same question, two crowds', roomN), rowsEl),
+      h('div', { class: 'panel' }, h('div', { class: 'ptitle' }, 'Share answering Yes'), chartEl,
+        h('div', { class: 'legend' }, h('span', null, h('i', { class: 'sw', style: 'background:var(--ridge)' }), 'LinkedIn survey'), h('span', null, h('i', { class: 'sw', style: 'background:var(--ink)' }), 'This room'))),
+      h('div', { class: 'panel' }, h('div', { class: 'ptitle' }, 'Case B on LinkedIn: the Atlantic divide'),
+        h('div', { class: 'duo' }, ...SV.regionB.map(r => h('div', { class: 'duoline wide' }, h('em', null, r.name, h('small', null, 'n = ' + r.n)), pctBar(r))))),
+      h('div', { class: 'ptitle loose' }, 'Who answered on LinkedIn'), who,
+      h('div', { class: 'legend' }, ...ANSWERS.map(([k, label]) => h('span', null, h('i', { class: 'sw', style: 'background:var(--p-' + k + ')' }), icon(k), label)),
+        h('span', { class: 'src' }, 'Source: Thomas Herr, “' + SV.title + '”, ' + SV.when + '. ',
+          h('a', { class: 'srclink', href: SV.url, target: '_blank', rel: 'noopener noreferrer' }, 'Read the article', icon('link')))));
+    side.append(detailCard('Tap a case or a tile.'));
+    drawRows(); drawChart();
+    store.totals().then(all => { if (!alive) return; room = all; drawRows(); drawChart.dirty = true; drawChart(); }).catch(() => {});
+    const ro = new ResizeObserver(drawChart); ro.observe(chartEl);
+    return () => { alive = false; ro.disconnect(); };
+  }
+
   /* ---------- sign-in ---------- */
   function showGate(switching) {
     const me = store.me();
@@ -1150,7 +1246,7 @@
   }
   function adminRender(p) {
     const answered = p.answered || {}, max = Math.max(1, p.people || 0);
-    casesOpen = p.cases !== false;
+    casesOpen = p.cases !== false; summitState = !!p.open;
     const row = (label, n) => {
       const fillEl = h('i'); fillEl.style.width = ((n || 0) / max * 100) + '%';
       return h('div', { class: 'arow' }, h('span', null, label), h('span', { class: 'abar' }, fillEl), h('b', null, String(n || 0)));
@@ -1170,9 +1266,9 @@
     });
     $('admin-panel').replaceChildren(
       sw(p.cases !== false, 'admin-cases', 'Cases', { cases: p.cases === false }),
-      h('p', { class: 'fine' }, p.cases !== false ? 'People can go from the ground rules into Case A.' : 'Everyone waits on the ground rules (page 6) until you open the cases.'),
+      h('p', { class: 'fine' }, p.cases !== false ? 'People can go from the ground rules into Case A.' : 'Everyone waits on the ground rules until you open the cases.'),
       sw(p.open, 'admin-toggle', 'Summit', { open: !p.open },
-        h('button', { class: p.open ? 'primary' : 'ghost', type: 'button', id: 'admin-summit', on: { click: () => exitAdmin(LAST) } }, 'View the summit', icon('right'))),
+        h('button', { class: p.open ? 'primary' : 'ghost', type: 'button', id: 'admin-summit', on: { click: () => exitAdmin(TOP) } }, 'View the summit', icon('right'))),
       h('p', { class: 'fine' }, p.open ? 'Everyone who has finished sees the results.' : 'People who finish wait in the clouds until you open it.'),
       h('div', { class: 'aprog' },
         row('Started', p.people), ...CASES.map(cs => row('Case ' + cs.k, answered[cs.k])),

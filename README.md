@@ -20,7 +20,9 @@ It is not linked from the main site and is marked `noindex`.
 - `seedee/index.html`, `seedee/seedee.css`, `seedee/app.js`: the page. Visitors sign in with a name, step through
   the case along the Säntis ridge, and answer Yes / No / Unclear for Cases A to D. Once all four are answered,
   a hidden path opens: Case D's history, followed by a second vote on Case D (stored as `D2`).
-- `seedee/content.js`: the case facts. Numbers used only to draw pictures are marked illustrative.
+- `seedee/content.js`: the case facts. Numbers used only to draw pictures are marked illustrative. It also holds
+  the guide's introduction (first page) and the results of the LinkedIn survey shown after the summit, taken from
+  the article "Part 2: Wrestling Proteus".
 - `seedee/store.js`, `seedee/config.js`: where votes go. With `config.js` empty the page runs in preview mode and
   votes stay in the visitor's browser.
 - `seedee/setup.sql`: creates the vote table in a Supabase project. To collect votes from everyone:
