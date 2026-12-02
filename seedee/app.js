@@ -116,10 +116,11 @@
     const apply = st => {
       const before = casesOpen;
       casesOpen = !!st.cases; summitState = !!st.open;
-      if (casesOpen) { clearInterval(gateTimer); gateTimer = null; }
       if (before !== casesOpen && state.step >= 0) { renderRidge(); renderPager(); rulesNote(); }
     };
-    const check = () => store.state().then(apply).catch(() => {});
+    // Keep checking while someone is still before the cases, so that closing them again is noticed too.
+    // Once a person is in the cases, the switch no longer concerns them.
+    const check = () => { if (casesOpen === true && state.step >= FIRST_CASE) return; store.state().then(apply).catch(() => {}); };
     gateTimer = setInterval(check, 5000);
     return store.state().then(apply).catch(() => {});
   }
@@ -1182,6 +1183,7 @@
 
   /* ---------- sign-in ---------- */
   function showGate(switching) {
+    adminView = false; $('adminpill').hidden = true; // a new person starts as an ordinary participant
     const me = store.me();
     $('gate').hidden = false; $('journey').hidden = true; $('who').hidden = true;
     $('name').value = ''; $('name-err').hidden = true;
@@ -1212,7 +1214,8 @@
   }
 
   /* ---------- administrator: open or close the summit ---------- */
-  // adminView: set once the passcode has been accepted; lifts the answer-first rule for this tab.
+  // adminView: on after "View the summit"; lifts the holds for this tab until "Back to the case".
+  // Unlocking the panel alone changes nothing, so the administrator sees what participants see.
   // adminReturn: the step the administrator was on before opening the panel.
   // adminList: which answer the panel lists person by person.
   let adminCode = '', adminTimer = null, adminView = false, adminReturn = null, adminList = 'no';
@@ -1231,7 +1234,6 @@
     return ask(change).then(p => {
       if ($('admin').hidden) return;
       try { sessionStorage.setItem('seedee.admin', adminCode); } catch (e) { /* keep it for this page only */ }
-      adminView = true;
       $('admin-form').hidden = true; $('admin-err').hidden = true; $('admin-panel').hidden = false;
       adminRender(p);
       adminTimer = setInterval(() => { ask().then(q => { if (!$('admin').hidden) adminRender(q); }).catch(() => {}); }, 5000);
@@ -1286,6 +1288,8 @@
     clearInterval(adminTimer);
     $('admin').hidden = true;
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* sandboxed frame */ }
+    adminView = step !== undefined;
+    $('adminpill').hidden = !adminView;
     if (!store.me()) {
       if (step === undefined) { showGate(false); return; }
       store.signIn('Admin'); // viewing only: no vote is cast, so nothing reaches the results
