@@ -209,8 +209,7 @@ window.SeeDee = (function () {
       { icon: 'mountain', t: 'Likes to hike, hence the mountain' },
       { icon: 'briefcase', t: '30+ years in transfer pricing and valuation' },
       { icon: 'building', t: 'Former Principal and National Leader of Transfer Pricing Services at KPMG US' },
-      { icon: 'bulb', t: 'Named inventor on a U.S. patent for AI-driven comparable company identification' },
-      { icon: 'cap', t: 'CFA charterholder. Master’s degrees from the University of St. Gallen and Johns Hopkins SAIS' },
+      { icon: 'cap', t: 'Started in transfer pricing at E&Y working for Russell Kwiat' },
       { icon: 'compass', t: 'Now an independent adviser on transfer pricing and AI' }
     ]
   };
