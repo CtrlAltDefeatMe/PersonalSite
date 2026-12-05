@@ -4,24 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="canonical" href="https://www.herr.net/keypiece/">
-<meta name="description" content="KeyPiece keeps a multinational group's legal entities, ownership, intercompany arrangements, financing, tax disputes and reorganization plans in one place, with every record effective-dated. Self-hosted, for macOS and Windows.">
-<title>KeyPiece by TH — Legal Entity Management for Multinational Groups</title>
+<meta name="description" content="A digital twin for tax and treasury. KeyPiece keeps a multinational group's legal entities, ownership, intercompany arrangements, financing, tax disputes and reorganization plans in one place, with every record effective-dated. Self-hosted, for macOS and Windows.">
+<title>KeyPiece by TH — A digital twin for tax and treasury</title>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Thomas Herr">
 <meta property="og:locale" content="en_US">
 <meta property="og:url" content="https://www.herr.net/keypiece/">
-<meta property="og:title" content="KeyPiece by TH — Legal Entity Management for Multinational Groups">
-<meta property="og:description" content="KeyPiece keeps a multinational group's legal entities, ownership, intercompany arrangements, financing, tax disputes and reorganization plans in one place, with every record effective-dated. Self-hosted, for macOS and Windows.">
+<meta property="og:title" content="KeyPiece by TH — A digital twin for tax and treasury">
+<meta property="og:description" content="A digital twin for tax and treasury. KeyPiece keeps a multinational group's legal entities, ownership, intercompany arrangements, financing, tax disputes and reorganization plans in one place, with every record effective-dated. Self-hosted, for macOS and Windows.">
 <meta property="og:image" content="https://www.herr.net/keypiece/share-image.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="KeyPiece by TH: an entity chart of a sample group with new, changed and merged entities marked">
+<meta property="og:image:alt" content="KeyPiece by TH, a digital twin for tax and treasury: an entity chart of a sample group with new, changed and merged entities marked">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="KeyPiece by TH — Legal Entity Management for Multinational Groups">
-<meta name="twitter:description" content="KeyPiece keeps a multinational group's legal entities, ownership, intercompany arrangements, financing, tax disputes and reorganization plans in one place, with every record effective-dated. Self-hosted, for macOS and Windows.">
+<meta name="twitter:title" content="KeyPiece by TH — A digital twin for tax and treasury">
+<meta name="twitter:description" content="A digital twin for tax and treasury. KeyPiece keeps a multinational group's legal entities, ownership, intercompany arrangements, financing, tax disputes and reorganization plans in one place, with every record effective-dated. Self-hosted, for macOS and Windows.">
 <meta name="twitter:image" content="https://www.herr.net/keypiece/share-image.jpg">
-<meta name="twitter:image:alt" content="KeyPiece by TH: an entity chart of a sample group with new, changed and merged entities marked">
+<meta name="twitter:image:alt" content="KeyPiece by TH, a digital twin for tax and treasury: an entity chart of a sample group with new, changed and merged entities marked">
 <meta name="theme-color" content="#CDE7FD">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -110,7 +110,8 @@ h3{font-weight:700;font-size:1.35rem;line-height:1.2;letter-spacing:-.01em}
 .hero{background:var(--sky)}
 .hero-in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,4vw,64px);align-items:center;padding-block:clamp(36px,5vw,72px)}
 .eyebrow{font:700 .84rem/1.3 var(--body);letter-spacing:.09em;text-transform:uppercase;color:var(--navy)}
-.hero h1{margin-top:.35em}
+.tagline{font:700 clamp(1.2rem,1.9vw,1.55rem)/1.2 var(--display);letter-spacing:-.01em;color:var(--blue)}
+.hero h1{margin-top:.3em}
 .hero .lead{margin-top:1.1em}
 .hero-cta{display:flex;flex-wrap:wrap;align-items:center;gap:1.4rem;margin-top:1.8rem}
 .facts{display:flex;flex-wrap:wrap;gap:.5rem 1.6rem;margin-top:2rem;padding-top:1.1rem;border-top:1px solid rgba(39,52,88,.25);font-size:1.02rem;color:var(--navy)}
@@ -216,6 +217,18 @@ h3{font-weight:700;font-size:1.35rem;line-height:1.2;letter-spacing:-.01em}
   .menu .menu-plus{grid-column:1 / -1}
 }
 
+/* ---------- Financial extension ---------- */
+.fin{padding-block:clamp(48px,6vw,88px);scroll-margin-top:var(--nav-h)}
+.fin-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(18px,2.2vw,32px);margin-top:clamp(24px,3vw,40px);border-top:2px solid var(--navy);padding-top:clamp(20px,2.4vw,28px)}
+.fin-shot{aspect-ratio:8/5;background:var(--white);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.fin-shot img{display:block;width:100%;height:100%;object-fit:cover;object-position:0 0}
+.fin-grid h3{font-size:1.15rem;margin-top:.8rem}
+.fin-grid p{margin-top:.35rem;color:var(--muted);font-size:1rem;line-height:1.4}
+.fin-note{margin-top:clamp(20px,2.4vw,28px);max-width:52em;color:var(--muted);font-size:1.02rem;line-height:1.45}
+.fin .ask{margin-top:1.4rem}
+@media (max-width:1000px){.fin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.fin-grid{grid-template-columns:minmax(0,1fr)}}
+
 /* ---------- Your data ---------- */
 .data{background:var(--navy);color:var(--paper);padding-block:clamp(48px,6vw,88px);scroll-margin-top:var(--nav-h)}
 .data h2,.data h3{color:var(--paper)}
@@ -273,6 +286,7 @@ h3{font-weight:700;font-size:1.35rem;line-height:1.2;letter-spacing:-.01em}
     <nav class="nav-links" id="nav-links" aria-label="Sections">
       <a href="#use-cases">Use cases</a>
       <a href="#views">All views</a>
+      <a href="#financials">Financials</a>
       <a href="#your-data">Your data</a>
       <a href="demo/">Web demo</a>
       <a class="only-m" href="mailto:thomas@herr.net?subject=KeyPiece%20demo">Request a demo</a>
@@ -287,9 +301,9 @@ h3{font-weight:700;font-size:1.35rem;line-height:1.2;letter-spacing:-.01em}
 <section class="hero">
   <div class="wrap hero-in">
     <div>
-      <p class="eyebrow">Legal entity management for multinational groups</p>
+      <p class="tagline">A digital twin for tax and treasury</p>
       <h1>See your whole group on any date.</h1>
-      <p class="lead">KeyPiece keeps your legal entities, ownership, intercompany arrangements, financing, tax disputes and reorganization plans in one place. Every record carries its effective date, so you can look back, compare two dates and plan ahead while today&rsquo;s records stay as they are.</p>
+      <p class="lead">KeyPiece keeps your legal entities, ownership, intercompany arrangements and their testing, financing, tax disputes and reorganization plans in one place. Every record carries its effective date, so you can look back, compare two dates and plan ahead while today&rsquo;s records stay as they are.</p>
       <div class="hero-cta">
         <a class="btn" href="mailto:thomas@herr.net?subject=KeyPiece%20demo">Request a demo</a>
         <a class="btn btn-alt" href="demo/">Try it in your browser</a>
@@ -422,7 +436,7 @@ h3{font-weight:700;font-size:1.35rem;line-height:1.2;letter-spacing:-.01em}
       </div>
       <div class="car-track" id="car-track" tabindex="0" aria-label="Use cases, scroll sideways">
         <article class="car-slide" role="group" aria-roledescription="slide" aria-label="1 of 6: Structure">
-          <div class="uc-shot"><img src="img/chart.jpg" width="1400" height="834" decoding="async" alt="The KeyPiece chart of a sample group on 12/31/2026, with one entity selected and its ownership chain and transfer pricing summary in a panel on the right."></div>
+          <div class="uc-shot"><img src="img/chart.jpg" width="1400" height="834" decoding="async" alt="The KeyPiece chart of a sample group on 12/31/2026, with one entity selected and its key facts, Owner, ownership and intercompany arrangements in a panel on the right."></div>
           <div class="car-text">
             <p class="uc-eyebrow">Chart &#183; Compare Dates</p>
             <h3>What did the group look like at year end?</h3>
@@ -431,12 +445,12 @@ h3{font-weight:700;font-size:1.35rem;line-height:1.2;letter-spacing:-.01em}
           </div>
         </article>
         <article class="car-slide" role="group" aria-roledescription="slide" aria-label="2 of 6: Intercompany">
-          <div class="uc-shot"><img src="img/arrangements.jpg" width="1600" height="723" decoding="async" alt="The Intercompany view listing arrangements with their parties, dates, what each is documented by, and the transfer pricing method."></div>
+          <div class="uc-shot"><img src="img/arrangements.jpg" width="1400" height="840" decoding="async" alt="The Intercompany view listing arrangements with their parties, dates, what each is documented by, how it is priced and the test that covers it in 2026."></div>
           <div class="car-text">
             <p class="uc-eyebrow">Intercompany</p>
-            <h3>What are the terms of my intercompany transactions?</h3>
-            <p>Record each arrangement with its parties, method and yearly amounts, and what it is documented by: a signed agreement, a TP policy, invoice terms, or nothing written at all.</p>
-            <ul class="uc-tags"><li>TP policies with versions</li><li>Master agreements</li><li>Country documentation rules</li><li>Local File export</li></ul>
+            <h3>What are the terms of my intercompany transactions, and how are they tested?</h3>
+            <p>Record each arrangement with its parties, pricing and yearly amounts, and what it is documented by: a signed agreement, a TP policy, invoice terms, or nothing written at all. Tests are kept apart from the contract, one record per period, Draft until approved as Final.</p>
+            <ul class="uc-tags"><li>Tests by period</li><li>TP policies with versions</li><li>Country documentation rules</li><li>Local File export</li></ul>
           </div>
         </article>
         <article class="car-slide" role="group" aria-roledescription="slide" aria-label="3 of 6: Reorg and M&amp;A">
@@ -491,13 +505,14 @@ h3{font-weight:700;font-size:1.35rem;line-height:1.2;letter-spacing:-.01em}
 <section class="views" id="views">
   <div class="wrap">
     <div class="sec-head">
-      <h2>One structure, thirteen views.</h2>
+      <h2>One structure, fourteen views.</h2>
       <p>This is the app&rsquo;s View menu. Every view reads the same dated records, so a change made once shows up everywhere.</p>
     </div>
     <ul class="menu">
+      <li><b>Home</b><span>the entities you look after, favorites and saved views</span></li>
       <li><b>Chart</b><span>the group on the As of date</span></li>
-      <li><b>Entities</b><span>legal, tax and treasury details</span></li>
-      <li><b>Intercompany</b><span>arrangements, policies and country rules</span></li>
+      <li><b>Entities</b><span>legal, tax and treasury details, and an Owner</span></li>
+      <li><b>Intercompany</b><span>arrangements, tests by period, policies and country rules</span></li>
       <li><b>Financing</b><span>outside debt and guarantors</span></li>
       <li><b>Repatriation</b><span>dividend routes and withholding tax</span></li>
       <li><b>Compare Dates</b><span>what changed between two dates</span></li>
@@ -508,8 +523,47 @@ h3{font-weight:700;font-size:1.35rem;line-height:1.2;letter-spacing:-.01em}
       <li><b>Calendar</b><span>every deadline and expiry</span></li>
       <li><b>Checks</b><span>problems found on the As of date</span></li>
       <li><b>Change Log</b><span>who changed what, and when</span></li>
-      <li class="menu-plus">Plus Find from any view, Excel import with a dry run, thirteen exports to PDF, Excel and calendar, and searchable help.</li>
+      <li class="menu-plus">Plus Find from any view, saved views, Excel import checked before anything changes, exports to PDF, Excel and calendar, and searchable help.</li>
     </ul>
+  </div>
+</section>
+
+<!-- ================= Financial extension ================= -->
+<section class="fin" id="financials">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Add the figures, and the structure starts to compute.</h2>
+      <p>The financial extension reads each legal entity&rsquo;s figures against the same dated structure. It is in the desktop app; ask for a demo.</p>
+    </div>
+    <ul class="fin-grid">
+      <li>
+        <div class="fin-shot"><img src="img/fin-testing.jpg" width="880" height="550" loading="lazy" decoding="async" alt="The Testing tab: each 2026 test&rsquo;s result for the year against its benchmark range or policy tolerance, with year-end adjustments."></div>
+        <h3>Transfer pricing testing</h3>
+        <p>Each test&rsquo;s result for the year against a benchmark&rsquo;s interquartile range or the policy tolerance, the outlook, and the year-end adjustment. An approved test is frozen.</p>
+      </li>
+      <li>
+        <div class="fin-shot"><img src="img/fin-tax.jpg" width="880" height="550" loading="lazy" decoding="async" alt="The Tax view on its Pillar Two tab: each country&rsquo;s effective tax rate, the safe harbours and the top-up tax."></div>
+        <h3>Tax</h3>
+        <p>Income tax by country, withholding tax at treaty rates, Pillar Two and the CbC report, and U.S. international tax: Subpart F, NCTI, foreign tax credits, PTEP, hybrids and the U.S. result of each reorg step.</p>
+      </li>
+      <li>
+        <div class="fin-shot"><img src="img/fin-treasury.jpg" width="880" height="550" loading="lazy" decoding="async" alt="The Treasury view: cash, facilities, borrowings, leverage and interest cover, and cash by entity and month."></div>
+        <h3>Treasury</h3>
+        <p>Cash, facilities and covenants, what each subsidiary could send home, loans and cash pools priced from their terms, and foreign interest limits.</p>
+      </li>
+      <li>
+        <div class="fin-shot"><img src="img/fin-valuation.jpg" width="880" height="550" loading="lazy" decoding="async" alt="The Valuation view: each entity&rsquo;s value by discounted cash flow, with peer multiples as a cross-check and the sum of the parts."></div>
+        <h3>Valuation</h3>
+        <p>Each entity&rsquo;s value by discounted cash flow and peer multiples, the sum of the parts, and a reviewer&rsquo;s sign-off before a value is used.</p>
+      </li>
+    </ul>
+    <p class="fin-note">Also: financials by legal entity with currency translation, and a Home page for the close with a checklist per entity and status badges that say what is missing. KeyPiece is a planning and analysis tool, not the book of record: consolidation and the income tax provision are imported. The web demo leaves the financial extension out.</p>
+    <div class="ask">
+      <p>See the financial extension on the sample group.</p>
+      <div class="ask-btns">
+        <a class="btn" href="mailto:thomas@herr.net?subject=KeyPiece%20demo">Request a demo</a>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -533,7 +587,7 @@ h3{font-weight:700;font-size:1.35rem;line-height:1.2;letter-spacing:-.01em}
       <div><h3>No server, no cloud account</h3><p>KeyPiece does not send your data anywhere.</p></div>
       <div><h3>Mac and Windows</h3><p>macOS on Apple silicon and Intel, and Windows.</p></div>
       <div><h3>Every change is logged</h3><p>When, by whom, before and after, and the reason.</p></div>
-      <div><h3>Start from Excel</h3><p>Import your entities and ownership, or explore the sample group first.</p></div>
+      <div><h3>Start from Excel</h3><p>Import your entities and ownership, checked before anything changes, or explore the sample group first.</p></div>
     </div>
   </div>
 </section>
@@ -546,7 +600,7 @@ h3{font-weight:700;font-size:1.35rem;line-height:1.2;letter-spacing:-.01em}
     <svg class="lockup" viewBox="0 0 1753 315" role="img" aria-label="TH"><path fill="#4E73A1" d="M0,0H339L282,56H181V315H109V56H0Z"/><path fill="#273458" d="M357,0H432V315H357V181H195V121H357Z"/><path fill="none" stroke="#4E73A1" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" d="M1084,163 1076,166 1046,195 1031,203 984,222 955,229 921,244 860,264M1629,241 1623,235 1618,235 1612,232 1592,235 1582,230M1629,241 1635,241 1654,256 1671,262 1700,278 1748,299M1629,241 1630,246 1634,251M1105,128 1087,135M1086,135 1074,137 1055,132 1044,136 1037,136 1021,145 1008,148 1000,148 979,141 973,141 957,148 920,189 909,194 890,194 880,199 870,199 848,210 839,210 830,207 799,225 790,228 772,227M771,228 774,233 789,243M1085,162 1097,142M1304,103 1315,106 1322,106 1329,103 1338,106 1349,112 1373,131 1412,157 1431,164 1445,159 1458,151 1476,153 1486,158 1490,162 1511,194 1527,203 1537,213 1545,217 1557,215 1561,216 1579,230M1303,104 1304,109 1317,129 1329,139 1343,147M1245,62 1261,68 1278,82 1288,86 1303,103M1204,85 1199,94 1193,90M1255,251 1185,215 1165,203 1129,176M1192,89 1178,85 1172,87 1147,101 1133,106 1118,117 1107,128M684,275 710,257 729,238M1106,129 1106,132 1098,141M730,235 742,225 752,220 765,222 771,227M1193,88 1203,84M1087,136 1097,141M1086,163 1113,157 1174,180 1240,198 1272,215 1307,227 1387,267 1413,275 1457,293M1204,84 1219,72 1243,62M578,289 652,260 669,258 693,250 726,235"/><path fill="#4E73A1" d="M1244,13 1245.6,13 1247,39 1247.6,42 1247,45 1247,58 1251.5,58 1251.5,65.5 1237.5,65.5 1237.5,58 1242,58 1242,45 1241.4,42 1242,39Z"/></svg>
     <svg class="lockup-sm" viewBox="0 0 432 315" role="img" aria-label="TH"><path fill="#4E73A1" d="M0,0H339L282,56H181V315H109V56H0Z"/><path fill="#273458" d="M357,0H432V315H357V181H195V121H357Z"/></svg>
     <h2 id="close-h">See KeyPiece with the sample group, then with yours.</h2>
-    <p>Ask for a walkthrough of the chart, a reorg plan and the intercompany checks, or try the sample group yourself in your browser.</p>
+    <p>Ask for a walkthrough of the chart, a reorg plan, intercompany testing and the financial extension, or try the sample group yourself in your browser.</p>
     <div class="hero-cta">
       <a class="btn" href="mailto:thomas@herr.net?subject=KeyPiece%20demo">Request a demo</a>
       <a class="btn btn-alt" href="demo/">Try it in your browser</a>
@@ -564,7 +618,7 @@ h3{font-weight:700;font-size:1.35rem;line-height:1.2;letter-spacing:-.01em}
     </div>
     <div>
       <nav aria-label="Footer">
-        <a href="#use-cases">Use cases</a><a href="#views">All views</a><a href="#your-data">Your data</a>
+        <a href="#use-cases">Use cases</a><a href="#views">All views</a><a href="#financials">Financials</a><a href="#your-data">Your data</a>
       </nav>
       <p>KeyPiece does not give tax or legal advice. The withholding rates, statute rules, anti-hybrid rules and country documentation rules that come with it are starting points researched in November 2026. Check them against the law and the treaties before relying on them.</p>
       <p>Every screen on this page shows the Alpenrose Group, fictional sample data.</p>
@@ -736,7 +790,7 @@ h3{font-weight:700;font-size:1.35rem;line-height:1.2;letter-spacing:-.01em}
         }
       });
     }, { rootMargin: '-45% 0px -50% 0px' });
-    var watched = document.querySelectorAll('#use-cases, #views, #your-data');
+    var watched = document.querySelectorAll('#use-cases, #views, #financials, #your-data');
     for (var j = 0; j < watched.length; j++) io.observe(watched[j]);
   }
 })();
