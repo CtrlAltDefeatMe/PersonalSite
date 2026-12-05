@@ -1,0 +1,110 @@
+[
+  {
+    "question": "What is KeyPiece?",
+    "keywords": "digital twin product overview tax treasury legal entity multinational what does",
+    "answer": "KeyPiece is a digital twin for multinational tax and treasury teams. It connects legal entities and ownership with intercompany arrangements, financing and planning scenarios. You can see the group as it stood on a selected date.",
+    "section": "use-cases"
+  },
+  {
+    "question": "How can I try KeyPiece?",
+    "keywords": "demo trial sample browser download cost pricing evaluate install license",
+    "answer": "Open the web demo to explore the fictional Alpenrose group, import a sample structure or start with a blank one. For the full desktop app and its financial tools, request a demo from Thomas Herr.",
+    "section": "close-h"
+  },
+  {
+    "question": "Which operating systems are supported?",
+    "keywords": "Mac macOS Windows Apple silicon Intel Linux desktop installation platform",
+    "answer": "The desktop app runs on macOS (Apple silicon and Intel) and Windows. You can also try the web demo in your browser.",
+    "section": "your-data"
+  },
+  {
+    "question": "How do I see the group on a prior date?",
+    "keywords": "as of date historical ownership legal entity org chart organization time previous year filter",
+    "answer": "Use the As of date on the Chart to see the group at a past date or step forward to see planned changes. Ownership and entity facts have effective dates. You can focus the chart on a particular company and its ownership chain.",
+    "section": "use-cases"
+  },
+  {
+    "question": "Can I import an entity list or ownership from Excel?",
+    "keywords": "import Excel xlsx spreadsheet template entity list register bulk ownership workbook",
+    "answer": "Use the Excel import template for entity and ownership data. KeyPiece previews and checks the import before applying it. Start with the sample group if you want to see how its structure is organized.",
+    "section": "your-data"
+  },
+  {
+    "question": "What can I record for an intercompany arrangement?",
+    "keywords": "agreement contract intercompany transaction loan license services parties pricing terms amount invoice",
+    "answer": "Record the parties, pricing terms and amounts, and identify the signed agreement, policy or invoice terms that support the arrangement. Transfer pricing tests have their own period, status and results.",
+    "section": "use-cases"
+  },
+  {
+    "question": "How does transfer pricing testing work?",
+    "keywords": "TP benchmark interquartile margin tested party pricing true up adjustment policy transfer comparable",
+    "answer": "Transfer pricing tests compare results against the benchmark range or policy tolerance you enter. The financial tools show an outlook and a year-end adjustment. An approved test freezes its result for review.",
+    "section": "financials"
+  },
+  {
+    "question": "What can I import into the financial views?",
+    "keywords": "financials trial balance income statement balance sheet actual budget outlook currency exchange rate consolidation ERP source integration",
+    "answer": "The full desktop app accepts entity financials and exchange rates from workbooks. It can display actuals, budgets or outlooks. The group can import approved consolidated figures from its consolidation system. Ask for a demo to discuss connections to your source systems.",
+    "section": "financials"
+  },
+  {
+    "question": "What does the Tax view show?",
+    "keywords": "tax view income tax international US Pillar Two minimum tax CbCR country by country withholding provision",
+    "answer": "The desktop Tax view brings together income tax, withholding tax, Pillar Two, country-by-country reporting and U.S. international tax work. Use the figures as planning and review inputs, with supported results checked against the applicable rules and workpapers.",
+    "section": "financials"
+  },
+  {
+    "question": "What does the Treasury view show?",
+    "keywords": "treasury funding cash pool intercompany loans facilities covenant leverage interest borrow liquidity",
+    "answer": "Treasury shows cash and borrowings, financing facilities and covenant measures. It also lets you review intercompany loans, cash pools and guarantees against their terms.",
+    "section": "financials"
+  },
+  {
+    "question": "Can I model dividends or bringing cash home?",
+    "keywords": "dividend cash repatriation withholding cash home distribution payment tax leakage",
+    "answer": "Use the dividend planning view to model which entities distribute cash, what the parent receives and what withholding may apply. Review the underlying assumptions before using the figures in a funding decision.",
+    "section": "use-cases"
+  },
+  {
+    "question": "How do reorganization and M&A scenarios work?",
+    "keywords": "reorganization reorg sale merger acquisition M&A restructuring step plan transaction scenario simulated future",
+    "answer": "Build a plan with dated steps and compare the ownership structure before and after each step. Review where entities or holdings change and use the step plans to explain the proposal to reviewers.",
+    "section": "use-cases"
+  },
+  {
+    "question": "What does legal entity valuation cover?",
+    "keywords": "valuation DCF discount cash flow market rate multiple enterprise value equity asset business worth",
+    "answer": "The financial extension can estimate entity and group value using the relevant valuation method and assumptions. It also supports reviewing values in a proposed restructuring. Use the assumptions and supporting data to judge the result.",
+    "section": "financials"
+  },
+  {
+    "question": "Can KeyPiece track audits and disputes?",
+    "keywords": "audit appeal APA MAP tax dispute deadline calendar case track",
+    "answer": "Use Tax Matters to track audits, appeals, advance pricing agreements and mutual agreement procedure cases. Record issues and deadlines by matter and review them in the shared calendar view in the app.",
+    "section": "use-cases"
+  },
+  {
+    "question": "Where is my data stored?",
+    "keywords": "data privacy security local storage desktop offline cloud confidential shared drive files own choose storage",
+    "answer": "The desktop app saves your structure and financial files where you choose to keep them. In the web demo, your data stays in your browser. This website's help chat is separate from your KeyPiece files and uses public product information.",
+    "section": "your-data"
+  },
+  {
+    "question": "What can I export?",
+    "keywords": "export PDF Excel calendar download chart presentation step plan local file report",
+    "answer": "You can export structure charts to PDF and use the relevant views to export Excel workpapers or calendar entries. Export options vary by view.",
+    "section": "views"
+  },
+  {
+    "question": "What can I do in the web demo?",
+    "keywords": "public browser demo features limitations desktop version availability no financial",
+    "answer": "The web demo lets you explore the Alpenrose sample, the ownership chart and dated structural changes. Use the desktop app for financials, intercompany financial results and the Tax view.",
+    "section": "close-h"
+  },
+  {
+    "question": "How can I get help or discuss a rollout?",
+    "keywords": "contact email support help documentation implementation schedule rollout price next steps",
+    "answer": "Use the demo request link to contact Thomas Herr about which features to pilot, where to host the app or what it would take to connect your source systems.",
+    "section": "close-h"
+  }
+]

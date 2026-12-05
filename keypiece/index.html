@@ -24,6 +24,7 @@
 <meta name="twitter:image:alt" content="KeyPiece by TH, a digital twin for tax and treasury: an entity chart of a sample group with new, changed and merged entities marked">
 <meta name="theme-color" content="#CDE7FD">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="help/chat.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400&amp;family=Schibsted+Grotesk:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
@@ -288,6 +289,7 @@ h3{font-weight:700;font-size:1.35rem;line-height:1.2;letter-spacing:-.01em}
       <a href="#views">All views</a>
       <a href="#financials">Financials</a>
       <a href="#your-data">Your data</a>
+      <a href="#ask-keypiece">Ask KeyPiece</a>
       <a href="demo/">Web demo</a>
       <a class="only-m" href="mailto:thomas@herr.net?subject=KeyPiece%20demo">Request a demo</a>
     </nav>
@@ -610,6 +612,36 @@ h3{font-weight:700;font-size:1.35rem;line-height:1.2;letter-spacing:-.01em}
   </div>
 </section>
 
+<section class="kp-help" id="ask-keypiece" aria-labelledby="kp-help-title">
+  <div class="kp-help-inner">
+    <div class="kp-help-intro">
+      <h2 id="kp-help-title">Ask KeyPiece</h2>
+      <p>Get answers about the app from the public KeyPiece guide.</p>
+      <div class="kp-help-examples" aria-label="Example questions">
+        <button type="button" data-question="Can I import an entity list from Excel?">Import from Excel</button>
+        <button type="button" data-question="What does the Treasury view show?">Treasury features</button>
+        <button type="button" data-question="Where is my data stored?">Where data is stored</button>
+      </div>
+      <p class="kp-help-links"><a href="help/guide.pdf">Read the guide (PDF)</a> <a href="mailto:thomas@herr.net?subject=KeyPiece%20question">Contact Thomas</a></p>
+    </div>
+    <div class="kp-help-chat">
+      <div class="kp-help-log" tabindex="0" role="log" aria-label="KeyPiece chat" aria-live="polite"></div>
+      <form class="kp-help-form" hidden>
+        <label for="kp-question">Your question about KeyPiece</label>
+        <div class="kp-help-input">
+          <input id="kp-question" type="text" maxlength="400" required autocomplete="off" placeholder="Ask about Excel import">
+          <button class="btn btn-sm" type="submit">Ask</button>
+        </div>
+      </form>
+      <div class="kp-help-space" hidden>
+        <button class="btn btn-sm" type="button">Open AI chat</button>
+        <p>Uses Hugging Face. Please keep questions general and leave out company or personal data.</p>
+      </div>
+      <noscript><p><a href="help/guide.pdf">Open the KeyPiece guide</a> for answers.</p></noscript>
+    </div>
+  </div>
+</section>
+
 <footer class="foot">
   <div class="wrap foot-in">
     <div>
@@ -626,6 +658,7 @@ h3{font-weight:700;font-size:1.35rem;line-height:1.2;letter-spacing:-.01em}
   </div>
 </footer>
 
+<script src="help/chat.mjs" type="module"></script>
 <script>
 (function () {
   'use strict';
