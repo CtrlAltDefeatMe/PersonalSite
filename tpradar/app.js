@@ -5,13 +5,12 @@ const groups = {Statute:'Statutes', Regulation:'Regulations', Notice:'Notices', 
 const languages = {da:'Danish', de:'German', en:'English', es:'Spanish', fr:'French', he:'Hebrew', it:'Italian', ja:'Japanese', nl:'Dutch', pl:'Polish', pt:'Portuguese', th:'Thai', zh:'Chinese'};
 const perPage = 12;
 const indexURL = new URL('./data/index.json', document.baseURI);
+indexURL.search = new URL(document.currentScript.src).search;
 const $ = id => document.getElementById(id);
 const dateFormat = new Intl.DateTimeFormat('en', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
 const collator = new Intl.Collator('en', {numeric:true, sensitivity:'base'});
 const shards = new Map();
 const translations = new Map();
-const privateTexts = new Map();
-const privateStorage = 'tpradar.private-texts.v1';
 let localPDF = '';
 const subjects = new Map();
 const subjectCounts = new Map();
@@ -74,9 +73,8 @@ function noticeCitationAliases(citation) {
   return years.flatMap(y => [number, number.padStart(2, '0')].map(n => 'IRS Notice ' + y + '-' + n));
 }
 
-function highlight(element, text, needles) {
-  if (!needles.length || !text) { element.textContent = text; return; }
-  // Map folded character positions back to the displayed spelling, including accents.
+// A displayed character can span several search characters, e.g. "…" folds to "...".
+function foldedPositions(text, limit = Infinity) {
   const offsets = [];
   let folded = '', pos = 0;
   for (const [cluster] of text.matchAll(/\P{M}\p{M}*|\p{M}+/gu)) {
@@ -84,8 +82,15 @@ function highlight(element, text, needles) {
     folded += value;
     for (let n = 0; n < value.length; n++) offsets.push(pos);
     pos += cluster.length;
+    if (folded.length >= limit) break;
   }
-  offsets.push(text.length);
+  offsets.push(pos);
+  return {folded, offsets};
+}
+
+function highlight(element, text, needles) {
+  if (!needles.length || !text) { element.textContent = text; return; }
+  const {folded, offsets} = foldedPositions(text);
   let from = 0, written = 0;
   while (from < folded.length) {
     let bestIndex = Infinity, bestLength = 0;
@@ -113,7 +118,7 @@ function readState() {
     type:Object.hasOwn(groups, params.get('type')) ? params.get('type') : '', sort:['title','country'].includes(sort) ? sort : 'recent',
     topic:params.get('topic') || '', view:params.get('view') === 'subjects' ? 'subjects' : '', find:(params.get('find') || '').slice(0,150),
     page:Math.max(1, parseInt(params.get('page'),10) || 1), doc:params.get('doc') || '',
-    lang:params.has('doc') && params.get('lang') === 'en' ? 'en' : ''};
+    lang:params.has('doc') && ['en','original'].includes(params.get('lang')) ? params.get('lang') : ''};
 }
 
 function urlFor(next) {
@@ -161,24 +166,17 @@ async function loadJSON(url) {
 
 function loadCountry(country, english = false) {
   const path = (english ? catalog.englishTexts : catalog.texts)?.[country];
-  const local = [...privateTexts.keys()].some(id=>byId.get(id)?.country===country);
-  if (!path && !local) return Promise.resolve(null);
-  const key = path || ('private-' + country + '-' + english);
-  if (!shards.has(key)) {
-    const request = (path ? loadJSON(new URL(path, indexURL)) : Promise.resolve({})).then(texts => {
-      if (local) for (const [id,t] of privateTexts) {
-        const doc=byId.get(id);
-        if (doc.country===country) texts[id] = english ? {title:doc.privateEnglishTitle || doc.title,text:t.english} : t.original;
-      }
-      return {texts, folded:new Map()};
-    }).catch(error => { shards.delete(key); throw error; });
-    shards.set(key, request);
+  if (!path) return Promise.resolve(null);
+  if (!shards.has(path)) {
+    const request = loadJSON(new URL(path, indexURL))
+      .then(texts => ({texts, folded:new Map()}))
+      .catch(error => { shards.delete(path); throw error; });
+    shards.set(path, request);
   }
-  return shards.get(key);
+  return shards.get(path);
 }
 
 function loadTranslation(doc) {
-  if (privateTexts.has(doc.id)) return Promise.resolve({title:doc.privateEnglishTitle || doc.title, text:privateTexts.get(doc.id).english});
   const asset = new URL(doc.translation, indexURL);
   if (asset.origin !== indexURL.origin || !asset.pathname.startsWith(new URL('.', indexURL).pathname)) {
     throw new Error('Unexpected translation location');
@@ -280,15 +278,23 @@ function resultSnippet(record, needles, shard, english) {
   const summary = record.summary || record.excerpt || '';
   if (!needles.length) return summary.slice(0,420);
   const sources = english ? [english.text] : [summary];
-  if (!english && shard && (record.readable || privateTexts.has(record.id)) && shard.texts[record.id]) sources.push(shard.texts[record.id]);
+  if (!english && shard && record.readable && shard.texts[record.id]) sources.push(shard.texts[record.id]);
   for (const source of sources) {
     // Use the same whitespace normalization as search, including line-wrapped phrases.
     const raw = source.replace(/\s+/g,' ').trim();
     const normal = fold(raw);
-    const positions = needles.map(t=>normal.indexOf(t)).filter(i=>i>=0);
-    if (!positions.length) continue;
-    const index = Math.min(...positions);
-    const start = Math.max(0,index-58), end = Math.min(raw.length,Math.max(260,index-start+150)+start);
+    let first = Infinity, match = '';
+    for (const term of needles) {
+      const index = normal.indexOf(term);
+      if (index >= 0 && index < first) { first = index; match = term; }
+    }
+    if (!match) continue;
+    let last = first + match.length;
+    if (fold(raw.slice(first,last)) !== match) {
+      const {offsets} = foldedPositions(raw,last);
+      first = offsets[first]; last = offsets[last];
+    }
+    const start = Math.max(0,first-58), end = Math.min(raw.length,Math.max(start+260,last+100));
     return (start ? '…' : '') + raw.slice(start,end).trim() + (end < raw.length ? '…' : '');
   }
   return (english ? english.text : summary).slice(0,400);
@@ -361,7 +367,7 @@ async function renderList(version, focusResults, restoredScroll) {
     const original = searchable(r,loaded.get(r.country));
     const english = searchable(r,translated.get(r.country));
     const includes = (fields,term) => fields.some(field=>field.includes(term));
-    const inOriginal = t => (r.readable || privateTexts.has(r.id) || !t.includes(' ')) && includes(original,t);
+    const inOriginal = t => (r.readable || !t.includes(' ')) && includes(original,t);
     if (!needles.every(t=>includes(r.lookup,t) || inOriginal(t) || includes(english,t))) return false;
     if (english.length && needles.some(t=>includes(english,t) && !inOriginal(t))) {
       englishHits.set(r.id,translated.get(r.country).texts[r.id]);
@@ -410,7 +416,8 @@ function languageSwitch(doc, english) {
   group.setAttribute('aria-label','Document language');
   group.append(icon('globe','small'));
   const original = (languages[doc.language] || doc.language) + ' (original)';
-  for (const [lang, label] of [['',original],['en','English']]) {
+  const originalLang = doc.readable ? '' : 'original';
+  for (const [lang, label] of [[originalLang,original],['en','English']]) {
     const link = node('a','',label);
     link.href = urlFor({...state,lang});
     if ((lang === 'en') === english) link.setAttribute('aria-current','true');
@@ -471,8 +478,8 @@ async function renderReader(version, shouldFocus, focusLanguage) {
     reader.append(emptyState('Document unavailable','This record could not be found in the current library.','View documents',()=>navigate({doc:''})));
     window.scrollTo(0,0); return;
   }
-  const canTranslate = doc.language !== 'en' && (!!doc.translation || privateTexts.has(doc.id));
-  const english = canTranslate && state.lang === 'en';
+  const canTranslate = !!doc.translation;
+  const english = canTranslate && (state.lang === 'en' || (!state.lang && !doc.readable));
   document.title=(doc.citation || doc.title)+' · TP Radar';
   const head=node('header','reader-head'), title=node('h1','',doc.title || doc.citation);
   title.id='reader-title'; title.tabIndex=-1; title.dir='auto';
@@ -495,7 +502,7 @@ async function renderReader(version, shouldFocus, focusLanguage) {
       ? 'English text from the publisher.' : 'AI translation from ' + (languages[doc.language] || doc.language) + '.';
     textSection.append(node('p','translation-credit',label));
   }
-  const inline = english || doc.readable || privateTexts.has(doc.id);
+  const inline = english || doc.readable;
   if (inline) {
     body.setAttribute('aria-busy','true');
     body.textContent = english ? 'Loading English translation…' : 'Loading source text…';
@@ -525,7 +532,6 @@ async function renderReader(version, shouldFocus, focusLanguage) {
     body.textContent = 'Read the complete text on the publisher’s website.';
     textSection.append(body, officialLink(doc.verifiedCopy || doc.url,'Read the original'));
   }
-  if (!inline && doc.privateTextHash) textSection.append(node('p','','Your private TP Radar file opens the complete original and English translation here.'),action('Open private texts',()=> $('private-dialog').showModal()));
   main.append(textSection);
   if ((inline || doc.sourceEmbed) && (doc.attribution || doc.licenseUrl)) {
     const credits=node('p','source-attribution',doc.attribution || '');
@@ -534,7 +540,7 @@ async function renderReader(version, shouldFocus, focusLanguage) {
   }
   side.setAttribute('aria-label','Document details');
   if (doc.url) side.append(officialLink(doc.url,doc.sourceLabel || 'Official source'));
-  if (doc.verifiedCopy && (inline || !doc.privateTextHash)) side.append(officialLink(doc.verifiedCopy,'Verified publisher copy'));
+  if (doc.verifiedCopy) side.append(officialLink(doc.verifiedCopy,'Verified publisher copy'));
   if (doc.illustratedURL) {
     side.append(officialLink(doc.illustratedURL,'Illustrated ATO edition'));
     if (doc.figures?.length) {
@@ -584,7 +590,7 @@ async function renderReader(version, shouldFocus, focusLanguage) {
     }
   } catch {
     if (version!==drawId) return;
-    const fallback = english ? action('Read the original',()=>navigate({lang:''},{replace:true,focusLanguage:true}))
+    const fallback = english ? action('Read the original',()=>navigate({lang:doc.readable ? '' : 'original'},{replace:true,focusLanguage:true}))
                              : officialLink(doc.url,'Read the original');
     body.replaceChildren(english ? 'The translation could not be loaded. ' : 'The source text could not be loaded. ',
                          action('Retry',()=>render()), ' or ',fallback);
@@ -661,10 +667,6 @@ async function init() {
       doc.lookup=[doc.title,doc.citation,doc.summary,doc.excerpt,doc.publisher,doc.type,countryName(doc.country),...(doc.readingIndex || []).map(item=>item.topic),...(doc.topics || []),...topicTerms,...aliases].map(fold);
     }
     byId=new Map(records.map(r=>[r.id,r]));
-    try {
-      const saved = sessionStorage.getItem(privateStorage);
-      if (saved) await activatePrivate(JSON.parse(saved));
-    } catch { /* Browser storage is optional. Public search remains available. */ }
     configureFilters(); render();
   } catch {
     catalog=null; $('list').setAttribute('aria-busy','false');
@@ -675,37 +677,4 @@ async function hexDigest(bytes) {
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
 }
-async function activatePrivate(bundle) {
-  if (bundle?.format !== 'tp-radar-private-texts/v1' || !bundle.documents) throw Error('format');
-  const verified = new Map();
-  for (const [id,t] of Object.entries(bundle.documents)) {
-    const doc=byId.get(id);
-    if (!doc?.privateTextHash || typeof t?.original !== 'string' || typeof t.english !== 'string') continue;
-    const hash=await hexDigest(new TextEncoder().encode(t.original+'\0'+t.english));
-    if (hash===doc.privateTextHash) verified.set(id,t);
-  }
-  if (!verified.size) throw Error('no current editions');
-  privateTexts.clear();
-  for (const [id,t] of verified) privateTexts.set(id,t);
-  shards.clear();
-  $('private-status').textContent=verified.size+' verified bilingual texts available in this tab.';
-  $('clear-private').hidden=false;
-}
-$('open-private').addEventListener('click',()=> $('private-dialog').showModal());
-$('private-file').addEventListener('change',async event=>{
-  const file=event.target.files[0];
-  if (!file) return;
-  try {
-    const bundle=JSON.parse(await file.text());
-    await activatePrivate(bundle);
-    try { sessionStorage.setItem(privateStorage,JSON.stringify({format:bundle.format,documents:Object.fromEntries(privateTexts)})); } catch { /* Available in memory. */ }
-    render();
-  } catch { $('private-status').textContent='Choose a current TP Radar private text file. No matching editions were found in this file.'; }
-  event.target.value='';
-});
-$('clear-private').addEventListener('click',()=>{
-  privateTexts.clear(); shards.clear();
-  try { sessionStorage.removeItem(privateStorage); } catch { /* No persistent storage. */ }
-  $('private-status').textContent='Private texts removed.'; $('clear-private').hidden=true; render();
-});
 init();
