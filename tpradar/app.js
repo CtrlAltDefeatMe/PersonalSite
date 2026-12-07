@@ -9,6 +9,7 @@ const $ = id => document.getElementById(id);
 const dateFormat = new Intl.DateTimeFormat('en', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
 const collator = new Intl.Collator('en', {numeric:true, sensitivity:'base'});
 const shards = new Map();
+const translations = new Map();
 const subjects = new Map();
 const subjectCounts = new Map();
 let catalog, records, byId, drawId = 0, debounceTimer, currentQuery = '';
@@ -108,13 +109,14 @@ function readState() {
   return {q:(params.get('q') || '').slice(0,350), country:/^[A-Z]{2}$/.test(params.get('country') || '') ? params.get('country') : '',
     type:Object.hasOwn(groups, params.get('type')) ? params.get('type') : '', sort:['title','country'].includes(sort) ? sort : 'recent',
     topic:params.get('topic') || '', view:params.get('view') === 'subjects' ? 'subjects' : '', find:(params.get('find') || '').slice(0,150),
-    page:Math.max(1, parseInt(params.get('page'),10) || 1), doc:params.get('doc') || ''};
+    page:Math.max(1, parseInt(params.get('page'),10) || 1), doc:params.get('doc') || '',
+    lang:params.has('doc') && params.get('lang') === 'en' ? 'en' : ''};
 }
 
 function urlFor(next) {
   const url = new URL(location.href);
-  for (const name of ['q','country','type','topic','sort','page','doc','view','find']) {
-    const value = next[name];
+  for (const name of ['q','country','type','topic','sort','page','doc','view','find','lang']) {
+    const value = name === 'lang' && !next.doc ? '' : next[name];
     if (!value || (name === 'sort' && value === 'recent') || (name === 'page' && value === 1)) url.searchParams.delete(name);
     else url.searchParams.set(name, value);
   }
@@ -122,16 +124,18 @@ function urlFor(next) {
   return url;
 }
 
-function navigate(change, {replace = false, focusResults = false} = {}) {
+function navigate(change, {replace = false, focusResults = false, focusLanguage = false} = {}) {
   clearTimeout(debounceTimer);
   const next = {...state, ...change};
+  if (!next.doc) next.lang = '';
   const url = urlFor(next);
   if (url.href !== location.href) {
     if (!replace) history.replaceState({...history.state, scrollY:window.scrollY}, '', location.href);
-    history[replace ? 'replaceState' : 'pushState']({fromLibrary:!state.doc && !!next.doc}, '', url);
+    const entry = replace ? history.state : {fromLibrary:!state.doc && !!next.doc};
+    history[replace ? 'replaceState' : 'pushState'](entry, '', url);
   }
   state = next;
-  render({focusResults, focusReader:!!next.doc});
+  render({focusResults, focusReader:!!next.doc, focusLanguage});
 }
 
 function linkTo(label, next, className, {backToLibrary=false, focusResults=false}={}) {
@@ -162,6 +166,23 @@ function loadCountry(country) {
     shards.set(country, request);
   }
   return shards.get(country);
+}
+
+function loadTranslation(doc) {
+  const asset = new URL(doc.translation, indexURL);
+  if (asset.origin !== indexURL.origin || !asset.pathname.startsWith(new URL('.', indexURL).pathname)) {
+    throw new Error('Unexpected translation location');
+  }
+  if (!translations.has(asset.href)) {
+    const request = loadJSON(asset).then(data => {
+      if (typeof data.text !== 'string' || !data.text.trim() || typeof data.title !== 'string' || !data.title.trim()) {
+        throw new Error('Incomplete translation');
+      }
+      return data;
+    }).catch(error => { translations.delete(asset.href); throw error; });
+    translations.set(asset.href, request);
+  }
+  return translations.get(asset.href);
 }
 
 function searchable(record, shard) {
@@ -362,7 +383,36 @@ function officialLink(url, label) {
   return a;
 }
 
-async function renderReader(version, shouldFocus) {
+function languageSwitch(doc, english) {
+  const group = node('nav','language-switch');
+  group.setAttribute('aria-label','Document language');
+  group.append(icon('globe','small'));
+  const original = (languages[doc.language] || doc.language) + ' (original)';
+  for (const [lang, label] of [['',original],['en','English']]) {
+    const link = node('a','',label);
+    link.href = urlFor({...state,lang});
+    if ((lang === 'en') === english) link.setAttribute('aria-current','true');
+    link.addEventListener('click', event => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (state.lang !== lang) navigate({lang},{replace:true,focusLanguage:true});
+    });
+    group.append(link);
+  }
+  return group;
+}
+
+function renderEmbeddedSource(doc, section) {
+  const frame = node('iframe','publisher-frame');
+  frame.src = doc.sourceEmbed;
+  frame.title = doc.title + ' — ' + doc.publisher;
+  frame.referrerPolicy = 'no-referrer';
+  const toolbar = node('div','publisher-frame-bar');
+  toolbar.append(node('span','',doc.publisher), officialLink(doc.url,'Open full page'));
+  section.append(toolbar,frame);
+}
+
+async function renderReader(version, shouldFocus, focusLanguage) {
   const reader = $('reader'), doc=byId.get(state.doc);
   const back = linkTo('',{...state,doc:''},'back-link',{backToLibrary:true,focusResults:true});
   back.append(icon('arrowback','small'),'Back to documents');
@@ -372,21 +422,42 @@ async function renderReader(version, shouldFocus) {
     reader.append(emptyState('Document unavailable','This record could not be found in the current library.','View documents',()=>navigate({doc:''})));
     window.scrollTo(0,0); return;
   }
+  const canTranslate = doc.language !== 'en' && !!doc.translation;
+  const english = canTranslate && state.lang === 'en';
   document.title=(doc.citation || doc.title)+' · TP Radar';
   const head=node('header','reader-head'), title=node('h1','',doc.title || doc.citation);
   title.id='reader-title'; title.tabIndex=-1;
-  head.append(badges(doc),title);
-  if (doc.citation && doc.citation!==doc.title) head.append(node('p','reader-citation',doc.citation));
+  const top = node('div','reader-heading-bar');
+  top.append(badges(doc));
+  if (canTranslate) top.append(languageSwitch(doc,english));
+  head.append(top,title);
+  if (doc.citation && (english || doc.citation!==doc.title)) head.append(node('p','reader-citation',doc.citation));
   if (doc.subjects.length) head.append(topicLinks(doc));
   const layout=node('div','reader-layout'), main=node('div','reader-body'), side=node('aside','reader-tools');
   if (doc.summary) {
     const summary=node('section','reader-summary');
     summary.append(node('h2','','English summary'),node('p','',doc.summary)); main.append(summary);
   }
-  const textSection=node('section'), body=node('div','official-body',doc.readable?'Loading source text…':'Read the complete text on the publisher’s website.');
-  textSection.append(node('h2','','Source text'),body); main.append(textSection);
-  if (!doc.readable) textSection.append(officialLink(doc.url,'Read the original'));
-  if (doc.readable && (doc.attribution || doc.licenseUrl)) {
+  const textSection=node('section'), body=node('div','official-body');
+  textSection.append(node('h2','',english ? 'English translation' : 'Source text'));
+  if (english) {
+    const label = doc.translationKind === 'publisher' || doc.translationKind === 'official'
+      ? 'English text from the publisher.' : 'AI translation from ' + (languages[doc.language] || doc.language) + '.';
+    textSection.append(node('p','translation-credit',label));
+  }
+  const inline = english || doc.readable;
+  if (inline) {
+    body.setAttribute('aria-busy','true');
+    body.textContent = english ? 'Loading English translation…' : 'Loading source text…';
+    textSection.append(body);
+  } else if (doc.sourceEmbed) {
+    renderEmbeddedSource(doc,textSection);
+  } else {
+    body.textContent = 'Read the complete text on the publisher’s website.';
+    textSection.append(body, officialLink(doc.url,'Read the original'));
+  }
+  main.append(textSection);
+  if ((inline || doc.sourceEmbed) && (doc.attribution || doc.licenseUrl)) {
     const credits=node('p','source-attribution',doc.attribution || '');
     if (doc.licenseUrl) credits.append(' ',officialLink(doc.licenseUrl,'Source terms'));
     main.append(credits);
@@ -399,28 +470,48 @@ async function renderReader(version, shouldFocus) {
   },'plain-btn');
   copy.replaceChildren(icon('link','small'),node('span','','Copy link')); side.append(copy);
   const dl=node('dl');
-  const details=[['Publisher',doc.publisher],['Language',languages[doc.language] || doc.language],
+  const details=[['Publisher',doc.publisher],['Source language',languages[doc.language] || doc.language],
     ['Published',doc.published],['Revision published',doc.revisionPublished],['Dated',doc.dated],
     ['Effective',doc.effective],['Applies from',doc.appliesFrom],['In force through',doc.validThrough],
     ['Text as of',doc.asOf],['First indexed',doc.firstSeen]];
   for (const [key,val] of details) if(val) dl.append(node('dt','',key),node('dd','',/^\d{4}-\d{2}-\d{2}$/.test(val)?dateLabel(val):val));
   side.append(dl); layout.append(main,side); reader.append(head,layout);
-  window.scrollTo(0,0); if(shouldFocus) title.focus({preventScroll:true});
-  if (doc.readable) {
-    try {
+  if (focusLanguage) head.querySelector('.language-switch [aria-current]')?.focus({preventScroll:true});
+  else {
+    window.scrollTo(0,0);
+    if(shouldFocus) title.focus({preventScroll:true});
+  }
+  if (!inline) return;
+  try {
+    if (english) {
+      const translation = await loadTranslation(doc);
+      if (version!==drawId) return;
+      title.lang = body.lang = 'en';
+      title.textContent = translation.title;
+      document.title = (doc.citation || translation.title) + ' · TP Radar';
+      if (typeof translation.sourceNote === 'string' && translation.sourceNote.trim()) {
+        textSection.insertBefore(node('p','translation-credit',translation.sourceNote),body);
+      }
+      body.textContent = translation.text;
+    } else {
       const shard=await loadCountry(doc.country);
       if (version!==drawId) return;
       const text=shard.texts[doc.id];
       if(typeof text!=='string' || !text.trim()) throw new Error('Missing source text');
       body.lang=doc.language || 'en'; body.textContent=text;
-    } catch {
-      if (version!==drawId) return;
-      body.replaceChildren('The source text could not be loaded. ',action('Retry',()=>render()),' or ',officialLink(doc.url,'Read the original'));
     }
+  } catch {
+    if (version!==drawId) return;
+    const fallback = english ? action('Read the original',()=>navigate({lang:''},{replace:true,focusLanguage:true}))
+                             : officialLink(doc.url,'Read the original');
+    body.replaceChildren(english ? 'The translation could not be loaded. ' : 'The source text could not be loaded. ',
+                         action('Retry',()=>render()), ' or ',fallback);
+  } finally {
+    if (version===drawId) body.setAttribute('aria-busy','false');
   }
 }
 
-function render({focusResults=false,focusReader=false,restoredScroll}={}) {
+function render({focusResults=false,focusReader=false,focusLanguage=false,restoredScroll}={}) {
   if (!catalog) return;
   const version=++drawId;
   const indexView = subjects.size>0 && state.view==='subjects' && !state.doc;
@@ -433,7 +524,7 @@ function render({focusResults=false,focusReader=false,restoredScroll}={}) {
     return;
   }
   $('index-link').removeAttribute('aria-current');
-  if (state.doc) renderReader(version,focusReader);
+  if (state.doc) renderReader(version,focusReader,focusLanguage);
   else renderList(version,focusResults,restoredScroll);
 }
 
