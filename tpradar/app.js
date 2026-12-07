@@ -1,8 +1,8 @@
 'use strict';
 
-const countries = {AU:'Australia', CA:'Canada', FR:'France', DE:'Germany', IT:'Italy', JP:'Japan', NZ:'New Zealand', ES:'Spain', CH:'Switzerland', GB:'United Kingdom', US:'United States'};
+const countries = {AU:'Australia', BR:'Brazil', CA:'Canada', CN:'China', DK:'Denmark', FR:'France', DE:'Germany', IE:'Ireland', IL:'Israel', IT:'Italy', JP:'Japan', MX:'Mexico', NL:'Netherlands', NZ:'New Zealand', PL:'Poland', SG:'Singapore', ZA:'South Africa', ES:'Spain', CH:'Switzerland', TH:'Thailand', GB:'United Kingdom', US:'United States'};
 const groups = {Statute:'Statutes', Regulation:'Regulations', Notice:'Notices', Guidance:'Guidance'};
-const languages = {de:'German', en:'English', es:'Spanish', fr:'French', it:'Italian', ja:'Japanese'};
+const languages = {da:'Danish', de:'German', en:'English', es:'Spanish', fr:'French', he:'Hebrew', it:'Italian', ja:'Japanese', nl:'Dutch', pl:'Polish', pt:'Portuguese', th:'Thai', zh:'Chinese'};
 const perPage = 12;
 const indexURL = new URL('./data/index.json', document.baseURI);
 const $ = id => document.getElementById(id);
@@ -156,16 +156,16 @@ async function loadJSON(url) {
   return response.json();
 }
 
-function loadCountry(country) {
-  if (!shards.has(country)) {
-    const asset = new URL(catalog.texts[country], indexURL);
-    const request = loadJSON(asset).then(texts => {
-      const folded = new Map();
-      return {texts, folded};
-    }).catch(error => { shards.delete(country); throw error; });
-    shards.set(country, request);
+function loadCountry(country, english = false) {
+  const path = (english ? catalog.englishTexts : catalog.texts)?.[country];
+  if (!path) return Promise.resolve(null);
+  if (!shards.has(path)) {
+    const request = loadJSON(new URL(path, indexURL)).then(texts => ({
+      texts, folded:new Map()
+    })).catch(error => { shards.delete(path); throw error; });
+    shards.set(path, request);
   }
-  return shards.get(country);
+  return shards.get(path);
 }
 
 function loadTranslation(doc) {
@@ -186,7 +186,12 @@ function loadTranslation(doc) {
 }
 
 function searchable(record, shard) {
-  if (!shard.folded.has(record.id)) shard.folded.set(record.id, fold(shard.texts[record.id]));
+  if (!shard?.texts[record.id]) return [];
+  if (!shard.folded.has(record.id)) {
+    const text = shard.texts[record.id];
+    const fields = typeof text === 'string' ? [text] : [text.title, text.text];
+    shard.folded.set(record.id, fields.map(fold));
+  }
   return shard.folded.get(record.id);
 }
 
@@ -261,27 +266,25 @@ function renderSubjectIndex(restoredScroll) {
   if (typeof restoredScroll==='number') window.scrollTo(0,restoredScroll);
 }
 
-function resultSnippet(record, needles, shard) {
+function resultSnippet(record, needles, shard, english) {
   const summary = record.summary || record.excerpt || '';
   if (!needles.length) return summary.slice(0,420);
-  const sources = [summary];
-  if (shard && record.readable && shard.texts[record.id]) sources.push(shard.texts[record.id]);
+  const sources = english ? [english.text] : [summary];
+  if (!english && shard && record.readable && shard.texts[record.id]) sources.push(shard.texts[record.id]);
   for (const source of sources) {
-    // Limit mapping work to individual paragraphs and prefer an excerpt with a term in context.
-    for (const line of source.split('\n')) {
-      const normal = fold(line);
-      const positions = needles.map(t=>normal.indexOf(t)).filter(i=>i>=0);
-      if (!positions.length) continue;
-      const index = Math.min(...positions);
-      const raw = line.replace(/\s+/g,' ').trim();
-      const start = Math.max(0,index-58), end = Math.min(raw.length,Math.max(260,index-start+150)+start);
-      return (start ? '…' : '') + raw.slice(start,end).trim() + (end < raw.length ? '…' : '');
-    }
+    // Use the same whitespace normalization as search, including line-wrapped phrases.
+    const raw = source.replace(/\s+/g,' ').trim();
+    const normal = fold(raw);
+    const positions = needles.map(t=>normal.indexOf(t)).filter(i=>i>=0);
+    if (!positions.length) continue;
+    const index = Math.min(...positions);
+    const start = Math.max(0,index-58), end = Math.min(raw.length,Math.max(260,index-start+150)+start);
+    return (start ? '…' : '') + raw.slice(start,end).trim() + (end < raw.length ? '…' : '');
   }
-  return summary.slice(0,400);
+  return (english ? english.text : summary).slice(0,400);
 }
 
-function resultCard(record, needles, shard) {
+function resultCard(record, needles, shard, english) {
   const item = node('article','result-item');
   const meta = badges(record); meta.className = 'result-meta';
   const published = record.revisionPublished || record.published;
@@ -291,13 +294,13 @@ function resultCard(record, needles, shard) {
     meta.append(time);
   }
   const heading = node('h3');
-  const link = linkTo('',{...state,doc:record.id},'result-link');
-  highlight(link,record.title || record.citation,needles);
+  const link = linkTo('',{...state,doc:record.id,lang:english ? 'en' : ''},'result-link');
+  highlight(link,english?.title || record.title || record.citation,needles);
   heading.append(link); item.append(meta,heading);
   if (record.citation && record.citation!==record.title) {
     const cite=node('p','citation'); highlight(cite,record.citation,needles); item.append(cite);
   }
-  const snippet = resultSnippet(record,needles,shard);
+  const snippet = resultSnippet(record,needles,shard,english);
   if (snippet) {
     const excerpt = node('p','excerpt'); highlight(excerpt,snippet,needles); item.append(excerpt);
   }
@@ -325,26 +328,35 @@ async function renderList(version, focusResults, restoredScroll) {
   for (const input of $('countries').querySelectorAll('input')) input.checked = state.country === input.value;
   $('reset').hidden = !(state.q || state.country || state.type || state.topic);
   updateFilterToggle();
-  const needles = terms(state.q), loaded = new Map(), failed = [];
+  const needles = terms(state.q), loaded = new Map(), translated = new Map(), englishHits = new Map();
+  let failed = false;
   const candidates = records.filter(r=>(!state.country || state.country === r.country) && (!state.type || state.type === r.group));
   $('list').setAttribute('aria-busy','true');
   $('search-message').replaceChildren();
   if (needles.length) {
-    $('search-message').textContent = 'Searching source texts…';
-    await Promise.all([...new Set(candidates.map(r=>r.country))].map(async c => {
-      try { loaded.set(c,await loadCountry(c)); } catch { failed.push(c); }
-    }));
+    $('search-message').textContent = 'Searching original texts and English translations…';
+    const countries = [...new Set(candidates.map(r=>r.country))];
+    await Promise.all(countries.flatMap(c => [false,true].map(async english => {
+      try { (english ? translated : loaded).set(c,await loadCountry(c,english)); }
+      catch { failed = true; }
+    })));
   }
   if (version !== drawId) return;
   $('search-message').replaceChildren();
-  if (failed.length) {
-    $('search-message').append('Some source texts could not be searched. ',action('Retry',()=>render()));
+  if (failed) {
+    $('search-message').append('Some original texts or translations could not be searched. ',action('Retry',()=>render()));
   }
   const matches = candidates.filter(r=>{
     if (!needles.length) return true;
-    const shard=loaded.get(r.country);
-    const haystack = shard ? searchable(r,shard) : '';
-    return needles.every(t => r.lookup.some(field=>field.includes(t)) || ((r.readable || !t.includes(' ')) && haystack.includes(t)));
+    const original = searchable(r,loaded.get(r.country));
+    const english = searchable(r,translated.get(r.country));
+    const includes = (fields,term) => fields.some(field=>field.includes(term));
+    const inOriginal = t => (r.readable || !t.includes(' ')) && includes(original,t);
+    if (!needles.every(t=>includes(r.lookup,t) || inOriginal(t) || includes(english,t))) return false;
+    if (english.length && needles.some(t=>includes(english,t) && !inOriginal(t))) {
+      englishHits.set(r.id,translated.get(r.country).texts[r.id]);
+    }
+    return true;
   });
   const counts = new Map();
   for (const record of matches) for (const id of record.subjects) counts.set(id,(counts.get(id) || 0)+1);
@@ -360,7 +372,7 @@ async function renderList(version, focusResults, restoredScroll) {
   $('total').textContent = hits.length; $('total').hidden = false;
   $('result-announcement').textContent = hits.length + (hits.length===1 ? ' document' : ' documents') + (state.q ? ' found for ' + state.q : ' available');
   const from=(state.page-1)*perPage;
-  if (hits.length) $('list').replaceChildren(...hits.slice(from,from+perPage).map(r=>resultCard(r,needles,loaded.get(r.country))));
+  if (hits.length) $('list').replaceChildren(...hits.slice(from,from+perPage).map(r=>resultCard(r,needles,loaded.get(r.country),englishHits.get(r.id))));
   else $('list').replaceChildren(emptyState('No matching documents','Try another search term or change your filters.','Clear search and filters',resetFilters));
   $('list').setAttribute('aria-busy','false');
   $('pagination').replaceChildren();
@@ -426,7 +438,7 @@ async function renderReader(version, shouldFocus, focusLanguage) {
   const english = canTranslate && state.lang === 'en';
   document.title=(doc.citation || doc.title)+' · TP Radar';
   const head=node('header','reader-head'), title=node('h1','',doc.title || doc.citation);
-  title.id='reader-title'; title.tabIndex=-1;
+  title.id='reader-title'; title.tabIndex=-1; title.dir='auto';
   const top = node('div','reader-heading-bar');
   top.append(badges(doc));
   if (canTranslate) top.append(languageSwitch(doc,english));
@@ -498,7 +510,7 @@ async function renderReader(version, shouldFocus, focusLanguage) {
       if (version!==drawId) return;
       const text=shard.texts[doc.id];
       if(typeof text!=='string' || !text.trim()) throw new Error('Missing source text');
-      body.lang=doc.language || 'en'; body.textContent=text;
+      body.lang=doc.language || 'en'; body.dir='auto'; body.textContent=text;
     }
   } catch {
     if (version!==drawId) return;
