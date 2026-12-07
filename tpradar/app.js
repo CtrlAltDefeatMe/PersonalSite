@@ -1,8 +1,8 @@
 'use strict';
 
-const countries = {AU:'Australia', BR:'Brazil', CA:'Canada', CN:'China', DK:'Denmark', FR:'France', DE:'Germany', IE:'Ireland', IL:'Israel', IT:'Italy', JP:'Japan', MX:'Mexico', NL:'Netherlands', NZ:'New Zealand', PL:'Poland', SG:'Singapore', ZA:'South Africa', ES:'Spain', CH:'Switzerland', TH:'Thailand', GB:'United Kingdom', US:'United States'};
+const countries = {AR:'Argentina', AT:'Austria', BE:'Belgium', ID:'Indonesia', KR:'South Korea', LU:'Luxembourg', PT:'Portugal', SE:'Sweden', TR:'Turkey', TW:'Taiwan', UA:'Ukraine', AU:'Australia', BR:'Brazil', CA:'Canada', CN:'China', DK:'Denmark', FR:'France', DE:'Germany', IE:'Ireland', IL:'Israel', IT:'Italy', JP:'Japan', MX:'Mexico', NL:'Netherlands', NZ:'New Zealand', PL:'Poland', SG:'Singapore', ZA:'South Africa', ES:'Spain', CH:'Switzerland', TH:'Thailand', GB:'United Kingdom', US:'United States'};
 const groups = {Statute:'Statutes', Regulation:'Regulations', Notice:'Notices', Guidance:'Guidance'};
-const languages = {da:'Danish', de:'German', en:'English', es:'Spanish', fr:'French', he:'Hebrew', it:'Italian', ja:'Japanese', nl:'Dutch', pl:'Polish', pt:'Portuguese', th:'Thai', zh:'Chinese'};
+const languages = {ko:'Korean', tr:'Turkish', id:'Indonesian', sv:'Swedish', uk:'Ukrainian', da:'Danish', de:'German', en:'English', es:'Spanish', fr:'French', he:'Hebrew', it:'Italian', ja:'Japanese', nl:'Dutch', pl:'Polish', pt:'Portuguese', th:'Thai', zh:'Chinese'};
 const perPage = 12;
 const indexURL = new URL('./data/index.json', document.baseURI);
 indexURL.search = new URL(document.currentScript.src).search;
@@ -500,7 +500,9 @@ async function renderReader(version, shouldFocus, focusLanguage) {
   if (english) {
     const label = doc.translationKind === 'publisher' || doc.translationKind === 'official'
       ? 'English text from the publisher.' : 'AI translation from ' + (languages[doc.language] || doc.language) + '.';
-    textSection.append(node('p','translation-credit',label));
+    const credit = node('p','translation-credit',label);
+    if (doc.englishSource) credit.append(' ', officialLink(doc.englishSource,'Published English edition'));
+    textSection.append(credit);
   }
   const inline = english || doc.readable;
   if (inline) {
@@ -586,7 +588,7 @@ async function renderReader(version, shouldFocus, focusLanguage) {
       if (version!==drawId) return;
       const text=shard.texts[doc.id];
       if(typeof text!=='string' || !text.trim()) throw new Error('Missing source text');
-      body.lang=doc.language || 'en'; body.dir='auto'; body.textContent=text;
+      body.lang=doc.language || 'en'; body.dir=doc.language==='he' ? 'rtl' : 'auto'; body.textContent=text;
     }
   } catch {
     if (version!==drawId) return;
