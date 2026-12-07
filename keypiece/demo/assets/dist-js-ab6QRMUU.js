@@ -1,1 +1,0 @@
-import{i as e}from"./core-CWtvOgqg.js";async function t(t,n){await e(`plugin:opener|open_path`,{path:t,with:n})}async function n(t){return e(`plugin:opener|reveal_item_in_dir`,{paths:typeof t==`string`?[t]:t})}export{t as openPath,n as revealItemInDir};
