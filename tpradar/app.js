@@ -444,6 +444,7 @@ async function renderReader(version, shouldFocus, focusLanguage) {
   if (canTranslate) top.append(languageSwitch(doc,english));
   head.append(top,title);
   if (doc.citation && (english || doc.citation!==doc.title)) head.append(node('p','reader-citation',doc.citation));
+  if (doc.authorityNote) head.append(node('p','reader-citation',doc.authorityNote));
   if (doc.subjects.length) head.append(topicLinks(doc));
   const layout=node('div','reader-layout'), main=node('div','reader-body'), side=node('aside','reader-tools');
   if (doc.summary) {
@@ -462,6 +463,9 @@ async function renderReader(version, shouldFocus, focusLanguage) {
     body.setAttribute('aria-busy','true');
     body.textContent = english ? 'Loading English translation…' : 'Loading source text…';
     textSection.append(body);
+  } else if (doc.referenceAccess) {
+    textSection.firstChild.textContent = 'Where to read this publication';
+    textSection.append(node('p','',doc.referenceAccess));
   } else if (doc.sourceEmbed) {
     renderEmbeddedSource(doc,textSection);
   } else {
@@ -475,7 +479,7 @@ async function renderReader(version, shouldFocus, focusLanguage) {
     main.append(credits);
   }
   side.setAttribute('aria-label','Document details');
-  side.append(officialLink(doc.url,'Official source'));
+  if (doc.url) side.append(officialLink(doc.url,'Official source'));
   const copy=action('Copy link',async()=>{
     try { await navigator.clipboard.writeText(location.href); copy.lastChild.textContent='Link copied'; }
     catch { const url=node('input');url.readOnly=true;url.value=location.href;url.setAttribute('aria-label','Document link');copy.replaceWith(url);url.select(); }
@@ -585,6 +589,8 @@ async function init() {
         subjectCounts.set(id,(subjectCounts.get(id) || 0)+1);
       }
       const aliases = doc.country === 'US' ? noticeCitationAliases(doc.citation) : [];
+      const memo = /^AM-(\d{4})-(\d{3})$/i.exec(doc.citation);
+      if (memo) aliases.push('IRS GLAMs','AM ' + memo[1] + '-' + memo[2], 'GLAM ' + memo[1] + '-' + memo[2]);
       doc.lookup=[doc.title,doc.citation,doc.summary,doc.excerpt,doc.publisher,doc.type,countryName(doc.country),...(doc.topics || []),...topicTerms,...aliases].map(fold);
     }
     byId=new Map(records.map(r=>[r.id,r]));
