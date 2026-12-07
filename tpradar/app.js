@@ -10,6 +10,9 @@ const dateFormat = new Intl.DateTimeFormat('en', {day:'numeric', month:'short', 
 const collator = new Intl.Collator('en', {numeric:true, sensitivity:'base'});
 const shards = new Map();
 const translations = new Map();
+const privateTexts = new Map();
+const privateStorage = 'tpradar.private-texts.v1';
+let localPDF = '';
 const subjects = new Map();
 const subjectCounts = new Map();
 let catalog, records, byId, drawId = 0, debounceTimer, currentQuery = '';
@@ -158,17 +161,24 @@ async function loadJSON(url) {
 
 function loadCountry(country, english = false) {
   const path = (english ? catalog.englishTexts : catalog.texts)?.[country];
-  if (!path) return Promise.resolve(null);
-  if (!shards.has(path)) {
-    const request = loadJSON(new URL(path, indexURL)).then(texts => ({
-      texts, folded:new Map()
-    })).catch(error => { shards.delete(path); throw error; });
-    shards.set(path, request);
+  const local = [...privateTexts.keys()].some(id=>byId.get(id)?.country===country);
+  if (!path && !local) return Promise.resolve(null);
+  const key = path || ('private-' + country + '-' + english);
+  if (!shards.has(key)) {
+    const request = (path ? loadJSON(new URL(path, indexURL)) : Promise.resolve({})).then(texts => {
+      if (local) for (const [id,t] of privateTexts) {
+        const doc=byId.get(id);
+        if (doc.country===country) texts[id] = english ? {title:doc.privateEnglishTitle || doc.title,text:t.english} : t.original;
+      }
+      return {texts, folded:new Map()};
+    }).catch(error => { shards.delete(key); throw error; });
+    shards.set(key, request);
   }
-  return shards.get(path);
+  return shards.get(key);
 }
 
 function loadTranslation(doc) {
+  if (privateTexts.has(doc.id)) return Promise.resolve({title:doc.privateEnglishTitle || doc.title, text:privateTexts.get(doc.id).english});
   const asset = new URL(doc.translation, indexURL);
   if (asset.origin !== indexURL.origin || !asset.pathname.startsWith(new URL('.', indexURL).pathname)) {
     throw new Error('Unexpected translation location');
@@ -270,7 +280,7 @@ function resultSnippet(record, needles, shard, english) {
   const summary = record.summary || record.excerpt || '';
   if (!needles.length) return summary.slice(0,420);
   const sources = english ? [english.text] : [summary];
-  if (!english && shard && record.readable && shard.texts[record.id]) sources.push(shard.texts[record.id]);
+  if (!english && shard && (record.readable || privateTexts.has(record.id)) && shard.texts[record.id]) sources.push(shard.texts[record.id]);
   for (const source of sources) {
     // Use the same whitespace normalization as search, including line-wrapped phrases.
     const raw = source.replace(/\s+/g,' ').trim();
@@ -351,7 +361,7 @@ async function renderList(version, focusResults, restoredScroll) {
     const original = searchable(r,loaded.get(r.country));
     const english = searchable(r,translated.get(r.country));
     const includes = (fields,term) => fields.some(field=>field.includes(term));
-    const inOriginal = t => (r.readable || !t.includes(' ')) && includes(original,t);
+    const inOriginal = t => (r.readable || privateTexts.has(r.id) || !t.includes(' ')) && includes(original,t);
     if (!needles.every(t=>includes(r.lookup,t) || inOriginal(t) || includes(english,t))) return false;
     if (english.length && needles.some(t=>includes(english,t) && !inOriginal(t))) {
       englishHits.set(r.id,translated.get(r.country).texts[r.id]);
@@ -424,6 +434,33 @@ function renderEmbeddedSource(doc, section) {
   section.append(toolbar,frame);
 }
 
+function localPDFReader(doc, section) {
+  const label = node('label','','Read your PDF here');
+  const input = node('input','publisher-address');
+  input.type='file'; input.accept='.pdf,application/pdf';
+  label.append(input);
+  const status=node('p',''); status.setAttribute('role','status');
+  const display=node('div','');
+  input.addEventListener('change',async()=>{
+    const file=input.files[0];
+    if (!file) return;
+    try {
+      if (file.size>30*1024*1024) throw Error('edition mismatch');
+      const hash=await hexDigest(await file.arrayBuffer());
+      if (hash!==doc.pdfHash) throw Error('edition mismatch');
+      if (!section.isConnected) return;
+      if (localPDF) URL.revokeObjectURL(localPDF);
+      localPDF=URL.createObjectURL(file);
+      const frame=node('iframe','publisher-frame'); frame.title=doc.citation; frame.src=localPDF;
+      const open=node('a','','Open PDF in its own tab'); open.href=localPDF; open.target='_blank'; open.rel='noopener';
+      display.replaceChildren(open,frame);
+      status.textContent='Verified publisher PDF. Use your PDF viewer to find words in the guide.';
+    } catch { status.textContent='This file does not match the current publisher PDF. Choose the edition identified above.'; }
+    input.value='';
+  });
+  section.append(label,status,display);
+}
+
 async function renderReader(version, shouldFocus, focusLanguage) {
   const reader = $('reader'), doc=byId.get(state.doc);
   const back = linkTo('',{...state,doc:''},'back-link',{backToLibrary:true,focusResults:true});
@@ -434,7 +471,7 @@ async function renderReader(version, shouldFocus, focusLanguage) {
     reader.append(emptyState('Document unavailable','This record could not be found in the current library.','View documents',()=>navigate({doc:''})));
     window.scrollTo(0,0); return;
   }
-  const canTranslate = doc.language !== 'en' && !!doc.translation;
+  const canTranslate = doc.language !== 'en' && (!!doc.translation || privateTexts.has(doc.id));
   const english = canTranslate && state.lang === 'en';
   document.title=(doc.citation || doc.title)+' · TP Radar';
   const head=node('header','reader-head'), title=node('h1','',doc.title || doc.citation);
@@ -458,7 +495,7 @@ async function renderReader(version, shouldFocus, focusLanguage) {
       ? 'English text from the publisher.' : 'AI translation from ' + (languages[doc.language] || doc.language) + '.';
     textSection.append(node('p','translation-credit',label));
   }
-  const inline = english || doc.readable;
+  const inline = english || doc.readable || privateTexts.has(doc.id);
   if (inline) {
     body.setAttribute('aria-busy','true');
     body.textContent = english ? 'Loading English translation…' : 'Loading source text…';
@@ -466,12 +503,29 @@ async function renderReader(version, shouldFocus, focusLanguage) {
   } else if (doc.referenceAccess) {
     textSection.firstChild.textContent = 'Where to read this publication';
     textSection.append(node('p','',doc.referenceAccess));
+    if (doc.publisherAddress) {
+      const address = node('input','publisher-address');
+      address.readOnly = true; address.value = doc.publisherAddress;
+      address.setAttribute('aria-label','Publisher’s PDF address');
+      const copy = action('Copy PDF address',async()=>{
+        try { await navigator.clipboard.writeText(address.value); copy.textContent='Address copied'; }
+        catch { address.focus(); address.select(); }
+      });
+      textSection.append(address,copy,node('p','',doc.pdfPages+' PDF pages'));
+      if (doc.pdfHash) localPDFReader(doc,textSection);
+      if (doc.readingIndex?.length) {
+        const list=node('ul');
+        for (const item of doc.readingIndex) list.append(node('li','',item.topic+' · p. '+item.page));
+        textSection.append(node('h2','','Find a topic in the guide'),list);
+      }
+    }
   } else if (doc.sourceEmbed) {
     renderEmbeddedSource(doc,textSection);
   } else {
     body.textContent = 'Read the complete text on the publisher’s website.';
-    textSection.append(body, officialLink(doc.url,'Read the original'));
+    textSection.append(body, officialLink(doc.verifiedCopy || doc.url,'Read the original'));
   }
+  if (!inline && doc.privateTextHash) textSection.append(node('p','','Your private TP Radar file opens the complete original and English translation here.'),action('Open private texts',()=> $('private-dialog').showModal()));
   main.append(textSection);
   if ((inline || doc.sourceEmbed) && (doc.attribution || doc.licenseUrl)) {
     const credits=node('p','source-attribution',doc.attribution || '');
@@ -479,7 +533,19 @@ async function renderReader(version, shouldFocus, focusLanguage) {
     main.append(credits);
   }
   side.setAttribute('aria-label','Document details');
-  if (doc.url) side.append(officialLink(doc.url,'Official source'));
+  if (doc.url) side.append(officialLink(doc.url,doc.sourceLabel || 'Official source'));
+  if (doc.verifiedCopy && (inline || !doc.privateTextHash)) side.append(officialLink(doc.verifiedCopy,'Verified publisher copy'));
+  if (doc.illustratedURL) {
+    side.append(officialLink(doc.illustratedURL,'Illustrated ATO edition'));
+    if (doc.figures?.length) {
+      const details=node('details',''), list=node('ol','');
+      details.append(node('summary','','Figures in this publication'));
+      for (const [i,figure] of doc.figures.entries()) {
+        const entry=node('li',''); entry.append(officialLink(figure.url,figure.caption || 'Figure '+(i+1))); list.append(entry);
+      }
+      details.append(list); side.append(details);
+    }
+  }
   const copy=action('Copy link',async()=>{
     try { await navigator.clipboard.writeText(location.href); copy.lastChild.textContent='Link copied'; }
     catch { const url=node('input');url.readOnly=true;url.value=location.href;url.setAttribute('aria-label','Document link');copy.replaceWith(url);url.select(); }
@@ -529,6 +595,7 @@ async function renderReader(version, shouldFocus, focusLanguage) {
 
 function render({focusResults=false,focusReader=false,focusLanguage=false,restoredScroll}={}) {
   if (!catalog) return;
+  if (localPDF) { URL.revokeObjectURL(localPDF); localPDF=''; }
   const version=++drawId;
   const indexView = subjects.size>0 && state.view==='subjects' && !state.doc;
   $('subject-index').hidden = !indexView;
@@ -591,13 +658,54 @@ async function init() {
       const aliases = doc.country === 'US' ? noticeCitationAliases(doc.citation) : [];
       const memo = /^AM-(\d{4})-(\d{3})$/i.exec(doc.citation);
       if (memo) aliases.push('IRS GLAMs','AM ' + memo[1] + '-' + memo[2], 'GLAM ' + memo[1] + '-' + memo[2]);
-      doc.lookup=[doc.title,doc.citation,doc.summary,doc.excerpt,doc.publisher,doc.type,countryName(doc.country),...(doc.topics || []),...topicTerms,...aliases].map(fold);
+      doc.lookup=[doc.title,doc.citation,doc.summary,doc.excerpt,doc.publisher,doc.type,countryName(doc.country),...(doc.readingIndex || []).map(item=>item.topic),...(doc.topics || []),...topicTerms,...aliases].map(fold);
     }
     byId=new Map(records.map(r=>[r.id,r]));
+    try {
+      const saved = sessionStorage.getItem(privateStorage);
+      if (saved) await activatePrivate(JSON.parse(saved));
+    } catch { /* Browser storage is optional. Public search remains available. */ }
     configureFilters(); render();
   } catch {
     catalog=null; $('list').setAttribute('aria-busy','false');
     $('list').replaceChildren(emptyState('Library unavailable','The document index could not be loaded.','Try again',init));
   }
 }
+async function hexDigest(bytes) {
+  const digest=await crypto.subtle.digest('SHA-256',bytes);
+  return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+}
+async function activatePrivate(bundle) {
+  if (bundle?.format !== 'tp-radar-private-texts/v1' || !bundle.documents) throw Error('format');
+  const verified = new Map();
+  for (const [id,t] of Object.entries(bundle.documents)) {
+    const doc=byId.get(id);
+    if (!doc?.privateTextHash || typeof t?.original !== 'string' || typeof t.english !== 'string') continue;
+    const hash=await hexDigest(new TextEncoder().encode(t.original+'\0'+t.english));
+    if (hash===doc.privateTextHash) verified.set(id,t);
+  }
+  if (!verified.size) throw Error('no current editions');
+  privateTexts.clear();
+  for (const [id,t] of verified) privateTexts.set(id,t);
+  shards.clear();
+  $('private-status').textContent=verified.size+' verified bilingual texts available in this tab.';
+  $('clear-private').hidden=false;
+}
+$('open-private').addEventListener('click',()=> $('private-dialog').showModal());
+$('private-file').addEventListener('change',async event=>{
+  const file=event.target.files[0];
+  if (!file) return;
+  try {
+    const bundle=JSON.parse(await file.text());
+    await activatePrivate(bundle);
+    try { sessionStorage.setItem(privateStorage,JSON.stringify({format:bundle.format,documents:Object.fromEntries(privateTexts)})); } catch { /* Available in memory. */ }
+    render();
+  } catch { $('private-status').textContent='Choose a current TP Radar private text file. No matching editions were found in this file.'; }
+  event.target.value='';
+});
+$('clear-private').addEventListener('click',()=>{
+  privateTexts.clear(); shards.clear();
+  try { sessionStorage.removeItem(privateStorage); } catch { /* No persistent storage. */ }
+  $('private-status').textContent='Private texts removed.'; $('clear-private').hidden=true; render();
+});
 init();

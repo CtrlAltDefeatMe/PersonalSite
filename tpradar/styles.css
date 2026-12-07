@@ -95,6 +95,10 @@ mark{background:#f6dfa2;color:inherit;border-radius:2px}
 .site-footer .wrap{min-height:4.5rem;display:flex;align-items:center;justify-content:space-between}
 .site-footer .wrap>span{font-weight:650}
 .site-footer a{color:var(--muted);text-decoration:none}
+#private-dialog{max-width:min(30rem,92vw);border:1px solid var(--line);border-radius:.55rem;padding:1.6rem;color:var(--ink)}
+#private-dialog::backdrop{background:#123a3e70}
+#private-dialog form{float:right}#private-dialog label{display:block;margin-bottom:.5rem}
+#private-dialog p{line-height:1.5}.publisher-address{width:100%;margin:.5rem 0}
 .reader{padding:2rem 0 4rem;max-width:70rem;min-height:75vh}
 .back-link{display:inline-flex;align-items:center;gap:.45rem;color:var(--teal);font-weight:620;text-decoration:none;font-size:.92rem}
 .back-link:hover,.reader-tools a:hover{text-decoration:underline}
