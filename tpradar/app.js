@@ -61,6 +61,15 @@ function terms(query) {
     .map(match => fold(match[1] || match[2])).filter(Boolean);
 }
 
+function noticeCitationAliases(citation) {
+  const match = /^Notice (\d{2}|\d{4})-(\d+)$/i.exec(citation);
+  if (!match) return [];
+  const year = match[1].length === 2 ? '19' + match[1] : match[1];
+  const number = String(Number(match[2]));
+  const years = year.startsWith('19') ? [year.slice(2), year] : [year];
+  return years.flatMap(y => [number, number.padStart(2, '0')].map(n => 'IRS Notice ' + y + '-' + n));
+}
+
 function highlight(element, text, needles) {
   if (!needles.length || !text) { element.textContent = text; return; }
   // Map folded character positions back to the displayed spelling, including accents.
@@ -472,7 +481,8 @@ async function init() {
         topicTerms.push(label,...aliases);
         subjectCounts.set(id,(subjectCounts.get(id) || 0)+1);
       }
-      doc.lookup=[doc.title,doc.citation,doc.summary,doc.excerpt,doc.publisher,doc.type,countryName(doc.country),...(doc.topics || []),...topicTerms].map(fold);
+      const aliases = doc.country === 'US' ? noticeCitationAliases(doc.citation) : [];
+      doc.lookup=[doc.title,doc.citation,doc.summary,doc.excerpt,doc.publisher,doc.type,countryName(doc.country),...(doc.topics || []),...topicTerms,...aliases].map(fold);
     }
     byId=new Map(records.map(r=>[r.id,r]));
     configureFilters(); render();
