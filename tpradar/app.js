@@ -441,6 +441,24 @@ function renderEmbeddedSource(doc, section) {
   section.append(toolbar,frame);
 }
 
+function printedPages(doc) {
+  const url = new URL(doc.printedOriginal, document.baseURI);
+  const details = node('details','printed-pages');
+  const label = doc.officialAnnex ? 'Official form (PDF)' : 'Original printed pages (PDF)';
+  details.append(node('summary','',label));
+  const toolbar = node('div','publisher-frame-bar');
+  toolbar.append(officialLink(url.href, 'Open PDF in a new tab'));
+  if (doc.officialAnnex) toolbar.append(officialLink(doc.officialAnnex,'Form on the publisher’s website'));
+  details.append(toolbar);
+  details.addEventListener('toggle',()=>{
+    if (!details.open || details.querySelector('iframe')) return;
+    const frame = node('iframe','publisher-frame');
+    frame.src=url.href; frame.title=label+' · '+doc.citation;
+    details.append(frame);
+  });
+  return details;
+}
+
 function localPDFReader(doc, section) {
   const label = node('label','','Read your PDF here');
   const input = node('input','publisher-address');
@@ -534,6 +552,10 @@ async function renderReader(version, shouldFocus, focusLanguage) {
     body.textContent = 'Read the complete text on the publisher’s website.';
     textSection.append(body, officialLink(doc.verifiedCopy || doc.url,'Read the original'));
   }
+  if (doc.printedOriginal) {
+    const pages = printedPages(doc);
+    if (inline) textSection.insertBefore(pages,body); else textSection.append(pages);
+  }
   main.append(textSection);
   if ((inline || doc.sourceEmbed) && (doc.attribution || doc.licenseUrl)) {
     const credits=node('p','source-attribution',doc.attribution || '');
@@ -542,6 +564,7 @@ async function renderReader(version, shouldFocus, focusLanguage) {
   }
   side.setAttribute('aria-label','Document details');
   if (doc.url) side.append(officialLink(doc.url,doc.sourceLabel || 'Official source'));
+  if (doc.officialAnnex) side.append(officialLink(doc.officialAnnex,'Official form (PDF)'));
   if (doc.verifiedCopy) side.append(officialLink(doc.verifiedCopy,'Verified publisher copy'));
   if (doc.illustratedURL) {
     side.append(officialLink(doc.illustratedURL,'Illustrated ATO edition'));

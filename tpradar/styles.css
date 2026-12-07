@@ -152,3 +152,5 @@ mark{background:#f6dfa2;color:inherit;border-radius:2px}
 
 @media(max-width:520px){.head-inner{gap:.6rem}.brand{flex-shrink:0;gap:.35rem;font-size:1.08rem}.brand-mark{width:1.55rem;height:1.55rem}.head-nav{gap:.55rem}.head-nav .herr-link span,.head-nav .herr-link .icon{display:none}.head-nav .index-link{font-size:.8rem}}
 @media(max-width:365px){.head-inner{height:auto;min-height:3.75rem;flex-wrap:wrap;gap:.4rem;padding-block:.4rem}.head-nav{flex-wrap:wrap}}
+
+.printed-pages{margin:.75rem 0 1rem}.printed-pages summary{color:var(--teal);cursor:pointer;font-weight:600}.printed-pages[open] summary{margin-bottom:.55rem}
