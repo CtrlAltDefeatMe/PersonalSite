@@ -1,14 +1,16 @@
 'use strict';
 
-const countries = {AU:'Australia', CA:'Canada', FR:'France', DE:'Germany', NZ:'New Zealand', GB:'United Kingdom', US:'United States'};
+const countries = {AU:'Australia', CA:'Canada', FR:'France', DE:'Germany', IT:'Italy', JP:'Japan', NZ:'New Zealand', ES:'Spain', CH:'Switzerland', GB:'United Kingdom', US:'United States'};
 const groups = {Statute:'Statutes', Regulation:'Regulations', Notice:'Notices', Guidance:'Guidance'};
-const languages = {de:'German', en:'English', fr:'French'};
+const languages = {de:'German', en:'English', es:'Spanish', fr:'French', it:'Italian', ja:'Japanese'};
 const perPage = 12;
 const indexURL = new URL('./data/index.json', document.baseURI);
 const $ = id => document.getElementById(id);
 const dateFormat = new Intl.DateTimeFormat('en', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
 const collator = new Intl.Collator('en', {numeric:true, sensitivity:'base'});
 const shards = new Map();
+const subjects = new Map();
+const subjectCounts = new Map();
 let catalog, records, byId, drawId = 0, debounceTimer, currentQuery = '';
 let state = readState();
 
@@ -41,8 +43,15 @@ function dateLabel(value) {
   return Number.isNaN(date.valueOf()) ? value : dateFormat.format(date);
 }
 
+function countryName(code) {
+  if (countries[code]) return countries[code];
+  try { return new Intl.DisplayNames(['en'], {type:'region'}).of(code) || code; }
+  catch { return code; }
+}
+
 function fold(value) {
-  return (value || '').normalize('NFKD').replace(/\p{M}+/gu, '').toLowerCase()
+  // Ignore Latin accents while preserving distinctions such as Japanese カ/ガ.
+  return (value || '').normalize('NFKD').replace(/(\p{Script=Latin})\p{M}+/gu, '$1').normalize('NFC').toLowerCase()
     .replace(/ß/g, 'ss').replace(/œ/g, 'oe').replace(/[’‘]/g, "'")
     .replace(/[‐‑‒–—]/g, '-').replace(/\s+/g, ' ').trim();
 }
@@ -57,11 +66,11 @@ function highlight(element, text, needles) {
   // Map folded character positions back to the displayed spelling, including accents.
   const offsets = [];
   let folded = '', pos = 0;
-  for (const ch of text) {
-    const value = /\s/.test(ch) ? (folded.endsWith(' ') ? '' : ' ') : fold(ch);
+  for (const [cluster] of text.matchAll(/\P{M}\p{M}*|\p{M}+/gu)) {
+    const value = /\s/.test(cluster) ? (folded.endsWith(' ') ? '' : ' ') : fold(cluster);
     folded += value;
     for (let n = 0; n < value.length; n++) offsets.push(pos);
-    pos += ch.length;
+    pos += cluster.length;
   }
   offsets.push(text.length);
   let from = 0, written = 0;
@@ -87,14 +96,15 @@ function highlight(element, text, needles) {
 function readState() {
   const params = new URL(location.href).searchParams;
   const sort = params.get('sort');
-  return {q:(params.get('q') || '').slice(0,350), country:Object.hasOwn(countries, params.get('country')) ? params.get('country') : '',
+  return {q:(params.get('q') || '').slice(0,350), country:/^[A-Z]{2}$/.test(params.get('country') || '') ? params.get('country') : '',
     type:Object.hasOwn(groups, params.get('type')) ? params.get('type') : '', sort:['title','country'].includes(sort) ? sort : 'recent',
+    topic:params.get('topic') || '', view:params.get('view') === 'subjects' ? 'subjects' : '', find:(params.get('find') || '').slice(0,150),
     page:Math.max(1, parseInt(params.get('page'),10) || 1), doc:params.get('doc') || ''};
 }
 
 function urlFor(next) {
   const url = new URL(location.href);
-  for (const name of ['q','country','type','sort','page','doc']) {
+  for (const name of ['q','country','type','topic','sort','page','doc','view','find']) {
     const value = next[name];
     if (!value || (name === 'sort' && value === 'recent') || (name === 'page' && value === 1)) url.searchParams.delete(name);
     else url.searchParams.set(name, value);
@@ -115,14 +125,14 @@ function navigate(change, {replace = false, focusResults = false} = {}) {
   render({focusResults, focusReader:!!next.doc});
 }
 
-function linkTo(label, next, className) {
+function linkTo(label, next, className, {backToLibrary=false, focusResults=false}={}) {
   const a = node('a', className, label);
   a.href = urlFor(next);
   a.addEventListener('click', event => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    if (!next.doc && state.doc && history.state?.fromLibrary) history.back();
-    else navigate(next);
+    if (backToLibrary && history.state?.fromLibrary) history.back();
+    else navigate(next,{focusResults});
   });
   return a;
 }
@@ -153,7 +163,7 @@ function searchable(record, shard) {
 function pageSort(a, b) {
   const alpha = () => collator.compare(a.title, b.title) || collator.compare(a.citation,b.citation) || collator.compare(a.id, b.id);
   if (state.sort === 'title') return alpha();
-  if (state.sort === 'country') return collator.compare(countries[a.country], countries[b.country]) || alpha();
+  if (state.sort === 'country') return collator.compare(countryName(a.country), countryName(b.country)) || alpha();
   const observed = (b.firstSeen || '').localeCompare(a.firstSeen || '');
   const published = (b.revisionPublished || b.published || b.dated || '').localeCompare(a.revisionPublished || a.published || a.dated || '');
   return observed || published || alpha();
@@ -161,7 +171,7 @@ function pageSort(a, b) {
 
 function badges(record) {
   const row = node('div', 'doc-meta');
-  const country = node('span','country-tag',countries[record.country] || record.country);
+  const country = node('span','country-tag',countryName(record.country));
   const type = node('span','type-label');
   type.append(icon('doc'),record.type || record.group);
   row.append(country,type);
@@ -169,7 +179,8 @@ function badges(record) {
 }
 
 function configureFilters() {
-  const countryRows = [{code:'',name:'All jurisdictions'}, ...Object.entries(countries).map(([code,name])=>({code,name}))];
+  const present = [...new Set(records.map(doc=>doc.country))].map(code=>({code,name:countryName(code)}));
+  const countryRows = [{code:'',name:'All jurisdictions'}, ...present.sort((a,b)=>collator.compare(a.name,b.name))];
   for (const {code, name} of countryRows) {
     const label = node('label','country');
     const input = node('input');
@@ -184,6 +195,40 @@ function configureFilters() {
     $('countries').append(label);
   }
   for (const [key, name] of Object.entries(groups)) $('type').add(new Option(name,key));
+  for (const {id,label} of subjects.values()) $('topic').add(new Option(label,id));
+  $('index-link').hidden = $('topic-filter').hidden = !subjects.size;
+}
+
+function topicLinks(record) {
+  const links = node('ul','topic-links');
+  links.setAttribute('aria-label','Subjects');
+  for (const id of record.subjects) {
+    const item = node('li');
+    item.append(linkTo(subjects.get(id).label,{...state,doc:'',topic:id,page:1},'topic-link',{focusResults:true}));
+    links.append(item);
+  }
+  return links;
+}
+
+function renderSubjectIndex(restoredScroll) {
+  document.title = 'Subject index · TP Radar';
+  if ($('find-subject').value !== state.find) $('find-subject').value = state.find;
+  const words = terms(state.find);
+  const entries = [];
+  for (const {id,label,aliases} of subjects.values()) {
+    const searchable = [label,...aliases].map(fold);
+    if (!words.every(word=>searchable.some(field=>field.includes(word)))) continue;
+    const link = linkTo('',{...state,view:'',find:'',q:'',country:'',type:'',topic:id,page:1,doc:''},'subject-entry',{focusResults:true});
+    const count = subjectCounts.get(id) || 0;
+    link.append(node('span','subject-name',label),node('span','subject-count',count + (count===1?' document':' documents')),icon('chevron','small'));
+    const item = node('li');
+    item.append(link);
+    entries.push(item);
+  }
+  $('subject-entries').replaceChildren(...entries);
+  $('subject-announcement').textContent = entries.length + (entries.length===1?' subject':' subjects');
+  $('no-subjects').hidden = !!entries.length;
+  if (typeof restoredScroll==='number') window.scrollTo(0,restoredScroll);
 }
 
 function resultSnippet(record, needles, shard) {
@@ -226,6 +271,7 @@ function resultCard(record, needles, shard) {
   if (snippet) {
     const excerpt = node('p','excerpt'); highlight(excerpt,snippet,needles); item.append(excerpt);
   }
+  if (record.subjects.length) item.append(topicLinks(record));
   item.append(icon('chevron','result-arrow'));
   return item;
 }
@@ -238,19 +284,17 @@ function emptyState(title, detail, label, handler) {
 }
 
 function resetFilters() {
-  navigate({q:'',country:'',type:'',page:1,doc:''});
+  navigate({q:'',country:'',type:'',topic:'',page:1,doc:''});
 }
 
 async function renderList(version, focusResults, restoredScroll) {
-  $('library').hidden = false; $('reader').hidden = true;
   document.title = 'TP Radar · Transfer pricing library';
   if ($('query').value !== state.q) $('query').value = state.q;
   currentQuery = state.q;
-  $('type').value = state.type; $('sort').value = state.sort;
+  $('type').value = state.type; $('sort').value = state.sort; $('topic').value = state.topic;
   for (const input of $('countries').querySelectorAll('input')) input.checked = state.country === input.value;
-  $('reset').hidden = !(state.q || state.country || state.type);
-  $('filter-toggle').firstChild.textContent = $('filter-body').classList.contains('is-open') ? 'Hide filters ' :
-    state.country || state.type ? 'Show filters (' + [state.country,state.type].filter(Boolean).length + ') ' : 'Show filters ';
+  $('reset').hidden = !(state.q || state.country || state.type || state.topic);
+  updateFilterToggle();
   const needles = terms(state.q), loaded = new Map(), failed = [];
   const candidates = records.filter(r=>(!state.country || state.country === r.country) && (!state.type || state.type === r.group));
   $('list').setAttribute('aria-busy','true');
@@ -266,17 +310,23 @@ async function renderList(version, focusResults, restoredScroll) {
   if (failed.length) {
     $('search-message').append('Some source texts could not be searched. ',action('Retry',()=>render()));
   }
-  const hits = candidates.filter(r=>{
+  const matches = candidates.filter(r=>{
     if (!needles.length) return true;
     const shard=loaded.get(r.country);
     const haystack = shard ? searchable(r,shard) : '';
     return needles.every(t => r.lookup.some(field=>field.includes(t)) || ((r.readable || !t.includes(' ')) && haystack.includes(t)));
-  }).sort(pageSort);
+  });
+  const counts = new Map();
+  for (const record of matches) for (const id of record.subjects) counts.set(id,(counts.get(id) || 0)+1);
+  for (const option of $('topic').options) {
+    option.textContent = option.value ? subjects.get(option.value).label + ' (' + (counts.get(option.value) || 0) + ')' : 'All subjects (' + matches.length + ')';
+  }
+  const hits = matches.filter(record=>!state.topic || record.subjects.includes(state.topic)).sort(pageSort);
   const pages = Math.max(1, Math.ceil(hits.length/perPage));
   if (state.page > pages) {
     state.page = pages; history.replaceState(history.state,'',urlFor(state));
   }
-  $('results-title').firstChild.nodeValue = (state.q ? 'Search results' : state.country ? countries[state.country] + ' documents' : state.type ? groups[state.type] : 'All documents') + ' ';
+  $('results-title').firstChild.nodeValue = (state.topic ? subjects.get(state.topic)?.label || 'Subject results' : state.q ? 'Search results' : state.country ? countryName(state.country) + ' documents' : state.type ? groups[state.type] : 'All documents') + ' ';
   $('total').textContent = hits.length; $('total').hidden = false;
   $('result-announcement').textContent = hits.length + (hits.length===1 ? ' document' : ' documents') + (state.q ? ' found for ' + state.q : ' available');
   const from=(state.page-1)*perPage;
@@ -304,9 +354,8 @@ function officialLink(url, label) {
 }
 
 async function renderReader(version, shouldFocus) {
-  $('library').hidden = true; $('reader').hidden = false;
   const reader = $('reader'), doc=byId.get(state.doc);
-  const back = linkTo('',{...state,doc:''},'back-link');
+  const back = linkTo('',{...state,doc:''},'back-link',{backToLibrary:true,focusResults:true});
   back.append(icon('arrowback','small'),'Back to documents');
   reader.replaceChildren(back);
   if (!doc) {
@@ -319,6 +368,7 @@ async function renderReader(version, shouldFocus) {
   title.id='reader-title'; title.tabIndex=-1;
   head.append(badges(doc),title);
   if (doc.citation && doc.citation!==doc.title) head.append(node('p','reader-citation',doc.citation));
+  if (doc.subjects.length) head.append(topicLinks(doc));
   const layout=node('div','reader-layout'), main=node('div','reader-body'), side=node('aside','reader-tools');
   if (doc.summary) {
     const summary=node('section','reader-summary');
@@ -342,7 +392,8 @@ async function renderReader(version, shouldFocus) {
   const dl=node('dl');
   const details=[['Publisher',doc.publisher],['Language',languages[doc.language] || doc.language],
     ['Published',doc.published],['Revision published',doc.revisionPublished],['Dated',doc.dated],
-    ['Effective',doc.effective],['Text as of',doc.asOf],['First indexed',doc.firstSeen]];
+    ['Effective',doc.effective],['Applies from',doc.appliesFrom],['In force through',doc.validThrough],
+    ['Text as of',doc.asOf],['First indexed',doc.firstSeen]];
   for (const [key,val] of details) if(val) dl.append(node('dt','',key),node('dd','',/^\d{4}-\d{2}-\d{2}$/.test(val)?dateLabel(val):val));
   side.append(dl); layout.append(main,side); reader.append(head,layout);
   window.scrollTo(0,0); if(shouldFocus) title.focus({preventScroll:true});
@@ -363,6 +414,16 @@ async function renderReader(version, shouldFocus) {
 function render({focusResults=false,focusReader=false,restoredScroll}={}) {
   if (!catalog) return;
   const version=++drawId;
+  const indexView = subjects.size>0 && state.view==='subjects' && !state.doc;
+  $('subject-index').hidden = !indexView;
+  $('library').hidden = !!state.doc || indexView;
+  $('reader').hidden = !state.doc;
+  if (indexView) {
+    $('index-link').setAttribute('aria-current','page');
+    renderSubjectIndex(restoredScroll);
+    return;
+  }
+  $('index-link').removeAttribute('aria-current');
   if (state.doc) renderReader(version,focusReader);
   else renderList(version,focusResults,restoredScroll);
 }
@@ -379,11 +440,18 @@ $('query').addEventListener('input',()=>{
 });
 $('sort').addEventListener('change',()=>navigate({sort:$('sort').value,q:$('query').value.trim(),page:1}));
 $('type').addEventListener('change',()=>navigate({type:$('type').value,q:$('query').value.trim(),page:1}));
+$('topic').addEventListener('change',()=>navigate({topic:$('topic').value,q:$('query').value.trim(),page:1}));
+$('find-subject').addEventListener('input',()=>navigate({find:$('find-subject').value},{replace:true}));
 $('reset').addEventListener('click',resetFilters);
+function updateFilterToggle() {
+  const count = [state.country,state.type,state.topic].filter(Boolean).length;
+  const opened = $('filter-body').classList.contains('is-open');
+  $('filter-toggle').firstChild.textContent = opened?'Hide filters ':count?'Show filters (' + count + ') ':'Show filters ';
+}
 $('filter-toggle').addEventListener('click',()=>{
   const opened=$('filter-body').classList.toggle('is-open');
   $('filter-toggle').setAttribute('aria-expanded',opened);
-  $('filter-toggle').firstChild.textContent=opened?'Hide filters ':'Show filters ';
+  updateFilterToggle();
 });
 window.addEventListener('popstate',event=>{
   clearTimeout(debounceTimer); state=readState(); render({restoredScroll:event.state?.scrollY || 0});
@@ -393,7 +461,19 @@ async function init() {
   try {
     catalog=await loadJSON(indexURL);
     records=catalog.documents;
-    for (const doc of records) doc.lookup=[doc.title,doc.citation,doc.summary,doc.excerpt,doc.publisher,doc.type,countries[doc.country],...(doc.topics || [])].map(fold);
+    for (const subject of [...(catalog.subjects || [])].sort((a,b)=>collator.compare(a.label,b.label))) {
+      subjects.set(subject.id,{...subject,aliases:subject.aliases || []});
+    }
+    for (const doc of records) {
+      doc.subjects=[...new Set(doc.subjects || [])].filter(id=>subjects.has(id));
+      const topicTerms=[];
+      for (const id of doc.subjects) {
+        const {label,aliases}=subjects.get(id);
+        topicTerms.push(label,...aliases);
+        subjectCounts.set(id,(subjectCounts.get(id) || 0)+1);
+      }
+      doc.lookup=[doc.title,doc.citation,doc.summary,doc.excerpt,doc.publisher,doc.type,countryName(doc.country),...(doc.topics || []),...topicTerms].map(fold);
+    }
     byId=new Map(records.map(r=>[r.id,r]));
     configureFilters(); render();
   } catch {

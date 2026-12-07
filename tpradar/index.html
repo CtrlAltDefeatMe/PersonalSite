@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#103437">
-  <meta name="description" content="Search the TP Radar transfer pricing library by country, citation, or words in an official document.">
+  <meta name="description" content="Search transfer pricing legislation and tax authority guidance by country, subject, citation, or source text.">
   <title>TP Radar · Transfer pricing library</title>
   <link rel="icon" href="./assets/herr.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css">
-  <script src="./app.js" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=2">
+  <script src="./app.js?v=2" defer></script>
 </head>
 <body>
   <svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -29,7 +29,10 @@
   <header class="site-head">
     <div class="wrap head-inner">
       <a class="brand" href="./" aria-label="TP Radar library"><svg class="brand-mark" aria-hidden="true"><use href="#i-radar"></use></svg><span>TP Radar</span></a>
-      <a class="herr-link" href="https://www.herr.net/"><img alt="" src="./assets/herr.svg" width="20" height="20"><span>Herr.net</span><svg class="icon small" aria-hidden="true"><use href="#i-external"></use></svg></a>
+      <nav class="head-nav" aria-label="Library navigation">
+        <a id="index-link" class="index-link" href="?view=subjects" hidden>Subject index</a>
+        <a class="herr-link" href="https://www.herr.net/" aria-label="Herr.net"><img alt="" src="./assets/herr.svg" width="20" height="20"><span>Herr.net</span><svg class="icon small" aria-hidden="true"><use href="#i-external"></use></svg></a>
+      </nav>
     </div>
   </header>
   <main id="content" tabindex="-1">
@@ -42,7 +45,7 @@
             <form id="search-form" role="search" class="search-box">
               <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
               <label class="sr-only" for="query">Search the document library</label>
-              <input id="query" type="search" name="q" placeholder="Search by keyword, citation, or phrase" autocomplete="off" maxlength="350">
+              <input id="query" type="search" name="q" placeholder="Keyword, citation, or topic" autocomplete="off" maxlength="350">
               <button type="submit">Search</button>
             </form>
           </div>
@@ -57,6 +60,7 @@
             <button id="filter-toggle" type="button" class="mobile-filter" aria-expanded="false" aria-controls="filter-body">Show filters <svg class="icon small" aria-hidden="true"><use href="#i-down"></use></svg></button>
           </div>
           <div id="filter-body">
+            <div id="topic-filter" class="type-filter topic-filter" hidden><label for="topic">Subject</label><div class="select-wrap"><select id="topic"><option value="">All subjects</option></select><svg class="icon small" aria-hidden="true"><use href="#i-down"></use></svg></div></div>
             <fieldset class="countries"><legend>Jurisdiction</legend><div id="countries"></div></fieldset>
             <div class="type-filter"><label for="type">Document type</label><div class="select-wrap"><select id="type"><option value="">All document types</option></select><svg class="icon small" aria-hidden="true"><use href="#i-down"></use></svg></div></div>
           </div>
@@ -73,6 +77,28 @@
         </section>
       </div>
     </div>
+    <section id="subject-index" hidden aria-labelledby="index-title">
+      <div class="hero">
+        <div class="wrap hero-inner">
+          <div class="hero-copy">
+            <h1 id="index-title" tabindex="-1">Subject index</h1>
+            <p>Choose a transfer pricing subject to see the documents filed under it.</p>
+            <div class="search-box" role="search" aria-label="Subject index">
+              <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+              <label class="sr-only" for="find-subject">Find a subject by name or abbreviation</label>
+              <input id="find-subject" type="search" placeholder="Find a subject by name or abbreviation" autocomplete="off" maxlength="150">
+            </div>
+          </div>
+          <div class="map-art" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="wrap index-content">
+        <a class="back-link" href="./"><svg class="icon small" aria-hidden="true"><use href="#i-arrowback"></use></svg>Document search</a>
+        <p class="sr-only" id="subject-announcement" role="status"></p>
+        <ul id="subject-entries"></ul>
+        <p id="no-subjects" class="state-note" hidden>No subjects match your search.</p>
+      </div>
+    </section>
     <article id="reader" class="reader wrap" hidden aria-labelledby="reader-title"></article>
     <noscript><div class="wrap state-note">Please enable JavaScript to search the TP Radar library.</div></noscript>
   </main>
