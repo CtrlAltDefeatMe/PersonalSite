@@ -1,15 +1,17 @@
 'use strict';
 
-const countries = {AU:'Australia', BR:'Brazil', CA:'Canada', CN:'China', DK:'Denmark', FR:'France', DE:'Germany', IE:'Ireland', IL:'Israel', IT:'Italy', JP:'Japan', MX:'Mexico', NL:'Netherlands', NZ:'New Zealand', PL:'Poland', SG:'Singapore', ZA:'South Africa', ES:'Spain', CH:'Switzerland', TH:'Thailand', GB:'United Kingdom', US:'United States'};
+const countries = {AR:'Argentina', AT:'Austria', BE:'Belgium', ID:'Indonesia', KR:'South Korea', LU:'Luxembourg', PT:'Portugal', SE:'Sweden', TR:'Turkey', TW:'Taiwan', UA:'Ukraine', AU:'Australia', BR:'Brazil', CA:'Canada', CN:'China', DK:'Denmark', FR:'France', DE:'Germany', IE:'Ireland', IL:'Israel', IT:'Italy', JP:'Japan', MX:'Mexico', NL:'Netherlands', NZ:'New Zealand', PL:'Poland', SG:'Singapore', ZA:'South Africa', ES:'Spain', CH:'Switzerland', TH:'Thailand', GB:'United Kingdom', US:'United States'};
 const groups = {Statute:'Statutes', Regulation:'Regulations', Notice:'Notices', Guidance:'Guidance'};
-const languages = {da:'Danish', de:'German', en:'English', es:'Spanish', fr:'French', he:'Hebrew', it:'Italian', ja:'Japanese', nl:'Dutch', pl:'Polish', pt:'Portuguese', th:'Thai', zh:'Chinese'};
+const languages = {ko:'Korean', tr:'Turkish', id:'Indonesian', sv:'Swedish', uk:'Ukrainian', da:'Danish', de:'German', en:'English', es:'Spanish', fr:'French', he:'Hebrew', it:'Italian', ja:'Japanese', nl:'Dutch', pl:'Polish', pt:'Portuguese', th:'Thai', zh:'Chinese'};
 const perPage = 12;
 const indexURL = new URL('./data/index.json', document.baseURI);
+indexURL.search = new URL(document.currentScript.src).search;
 const $ = id => document.getElementById(id);
 const dateFormat = new Intl.DateTimeFormat('en', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
 const collator = new Intl.Collator('en', {numeric:true, sensitivity:'base'});
 const shards = new Map();
 const translations = new Map();
+let localPDF = '';
 const subjects = new Map();
 const subjectCounts = new Map();
 let catalog, records, byId, drawId = 0, debounceTimer, currentQuery = '';
@@ -71,9 +73,8 @@ function noticeCitationAliases(citation) {
   return years.flatMap(y => [number, number.padStart(2, '0')].map(n => 'IRS Notice ' + y + '-' + n));
 }
 
-function highlight(element, text, needles) {
-  if (!needles.length || !text) { element.textContent = text; return; }
-  // Map folded character positions back to the displayed spelling, including accents.
+// A displayed character can span several search characters, e.g. "…" folds to "...".
+function foldedPositions(text, limit = Infinity) {
   const offsets = [];
   let folded = '', pos = 0;
   for (const [cluster] of text.matchAll(/\P{M}\p{M}*|\p{M}+/gu)) {
@@ -81,8 +82,15 @@ function highlight(element, text, needles) {
     folded += value;
     for (let n = 0; n < value.length; n++) offsets.push(pos);
     pos += cluster.length;
+    if (folded.length >= limit) break;
   }
-  offsets.push(text.length);
+  offsets.push(pos);
+  return {folded, offsets};
+}
+
+function highlight(element, text, needles) {
+  if (!needles.length || !text) { element.textContent = text; return; }
+  const {folded, offsets} = foldedPositions(text);
   let from = 0, written = 0;
   while (from < folded.length) {
     let bestIndex = Infinity, bestLength = 0;
@@ -110,7 +118,7 @@ function readState() {
     type:Object.hasOwn(groups, params.get('type')) ? params.get('type') : '', sort:['title','country'].includes(sort) ? sort : 'recent',
     topic:params.get('topic') || '', view:params.get('view') === 'subjects' ? 'subjects' : '', find:(params.get('find') || '').slice(0,150),
     page:Math.max(1, parseInt(params.get('page'),10) || 1), doc:params.get('doc') || '',
-    lang:params.has('doc') && params.get('lang') === 'en' ? 'en' : ''};
+    lang:params.has('doc') && ['en','original'].includes(params.get('lang')) ? params.get('lang') : ''};
 }
 
 function urlFor(next) {
@@ -160,9 +168,9 @@ function loadCountry(country, english = false) {
   const path = (english ? catalog.englishTexts : catalog.texts)?.[country];
   if (!path) return Promise.resolve(null);
   if (!shards.has(path)) {
-    const request = loadJSON(new URL(path, indexURL)).then(texts => ({
-      texts, folded:new Map()
-    })).catch(error => { shards.delete(path); throw error; });
+    const request = loadJSON(new URL(path, indexURL))
+      .then(texts => ({texts, folded:new Map()}))
+      .catch(error => { shards.delete(path); throw error; });
     shards.set(path, request);
   }
   return shards.get(path);
@@ -275,10 +283,18 @@ function resultSnippet(record, needles, shard, english) {
     // Use the same whitespace normalization as search, including line-wrapped phrases.
     const raw = source.replace(/\s+/g,' ').trim();
     const normal = fold(raw);
-    const positions = needles.map(t=>normal.indexOf(t)).filter(i=>i>=0);
-    if (!positions.length) continue;
-    const index = Math.min(...positions);
-    const start = Math.max(0,index-58), end = Math.min(raw.length,Math.max(260,index-start+150)+start);
+    let first = Infinity, match = '';
+    for (const term of needles) {
+      const index = normal.indexOf(term);
+      if (index >= 0 && index < first) { first = index; match = term; }
+    }
+    if (!match) continue;
+    let last = first + match.length;
+    if (fold(raw.slice(first,last)) !== match) {
+      const {offsets} = foldedPositions(raw,last);
+      first = offsets[first]; last = offsets[last];
+    }
+    const start = Math.max(0,first-58), end = Math.min(raw.length,Math.max(start+260,last+100));
     return (start ? '…' : '') + raw.slice(start,end).trim() + (end < raw.length ? '…' : '');
   }
   return (english ? english.text : summary).slice(0,400);
@@ -400,7 +416,8 @@ function languageSwitch(doc, english) {
   group.setAttribute('aria-label','Document language');
   group.append(icon('globe','small'));
   const original = (languages[doc.language] || doc.language) + ' (original)';
-  for (const [lang, label] of [['',original],['en','English']]) {
+  const originalLang = doc.readable ? '' : 'original';
+  for (const [lang, label] of [[originalLang,original],['en','English']]) {
     const link = node('a','',label);
     link.href = urlFor({...state,lang});
     if ((lang === 'en') === english) link.setAttribute('aria-current','true');
@@ -424,6 +441,51 @@ function renderEmbeddedSource(doc, section) {
   section.append(toolbar,frame);
 }
 
+function printedPages(doc) {
+  const url = new URL(doc.printedOriginal, document.baseURI);
+  const details = node('details','printed-pages');
+  const label = doc.officialAnnex ? 'Official form (PDF)' : 'Original printed pages (PDF)';
+  details.append(node('summary','',label));
+  const toolbar = node('div','publisher-frame-bar');
+  toolbar.append(officialLink(url.href, 'Open PDF in a new tab'));
+  if (doc.officialAnnex) toolbar.append(officialLink(doc.officialAnnex,'Form on the publisher’s website'));
+  details.append(toolbar);
+  details.addEventListener('toggle',()=>{
+    if (!details.open || details.querySelector('iframe')) return;
+    const frame = node('iframe','publisher-frame');
+    frame.src=url.href; frame.title=label+' · '+doc.citation;
+    details.append(frame);
+  });
+  return details;
+}
+
+function localPDFReader(doc, section) {
+  const label = node('label','','Read your PDF here');
+  const input = node('input','publisher-address');
+  input.type='file'; input.accept='.pdf,application/pdf';
+  label.append(input);
+  const status=node('p',''); status.setAttribute('role','status');
+  const display=node('div','');
+  input.addEventListener('change',async()=>{
+    const file=input.files[0];
+    if (!file) return;
+    try {
+      if (file.size>30*1024*1024) throw Error('edition mismatch');
+      const hash=await hexDigest(await file.arrayBuffer());
+      if (hash!==doc.pdfHash) throw Error('edition mismatch');
+      if (!section.isConnected) return;
+      if (localPDF) URL.revokeObjectURL(localPDF);
+      localPDF=URL.createObjectURL(file);
+      const frame=node('iframe','publisher-frame'); frame.title=doc.citation; frame.src=localPDF;
+      const open=node('a','','Open PDF in its own tab'); open.href=localPDF; open.target='_blank'; open.rel='noopener';
+      display.replaceChildren(open,frame);
+      status.textContent='Verified publisher PDF. Use your PDF viewer to find words in the guide.';
+    } catch { status.textContent='This file does not match the current publisher PDF. Choose the edition identified above.'; }
+    input.value='';
+  });
+  section.append(label,status,display);
+}
+
 async function renderReader(version, shouldFocus, focusLanguage) {
   const reader = $('reader'), doc=byId.get(state.doc);
   const back = linkTo('',{...state,doc:''},'back-link',{backToLibrary:true,focusResults:true});
@@ -434,8 +496,8 @@ async function renderReader(version, shouldFocus, focusLanguage) {
     reader.append(emptyState('Document unavailable','This record could not be found in the current library.','View documents',()=>navigate({doc:''})));
     window.scrollTo(0,0); return;
   }
-  const canTranslate = doc.language !== 'en' && !!doc.translation;
-  const english = canTranslate && state.lang === 'en';
+  const canTranslate = !!doc.translation;
+  const english = canTranslate && (state.lang === 'en' || (!state.lang && !doc.readable));
   document.title=(doc.citation || doc.title)+' · TP Radar';
   const head=node('header','reader-head'), title=node('h1','',doc.title || doc.citation);
   title.id='reader-title'; title.tabIndex=-1; title.dir='auto';
@@ -444,6 +506,7 @@ async function renderReader(version, shouldFocus, focusLanguage) {
   if (canTranslate) top.append(languageSwitch(doc,english));
   head.append(top,title);
   if (doc.citation && (english || doc.citation!==doc.title)) head.append(node('p','reader-citation',doc.citation));
+  if (doc.authorityNote) head.append(node('p','reader-citation',doc.authorityNote));
   if (doc.subjects.length) head.append(topicLinks(doc));
   const layout=node('div','reader-layout'), main=node('div','reader-body'), side=node('aside','reader-tools');
   if (doc.summary) {
@@ -455,18 +518,43 @@ async function renderReader(version, shouldFocus, focusLanguage) {
   if (english) {
     const label = doc.translationKind === 'publisher' || doc.translationKind === 'official'
       ? 'English text from the publisher.' : 'AI translation from ' + (languages[doc.language] || doc.language) + '.';
-    textSection.append(node('p','translation-credit',label));
+    const credit = node('p','translation-credit',label);
+    if (doc.englishSource) credit.append(' ', officialLink(doc.englishSource,'Published English edition'));
+    textSection.append(credit);
   }
   const inline = english || doc.readable;
   if (inline) {
     body.setAttribute('aria-busy','true');
     body.textContent = english ? 'Loading English translation…' : 'Loading source text…';
     textSection.append(body);
+  } else if (doc.referenceAccess) {
+    textSection.firstChild.textContent = 'Where to read this publication';
+    textSection.append(node('p','',doc.referenceAccess));
+    if (doc.publisherAddress) {
+      const address = node('input','publisher-address');
+      address.readOnly = true; address.value = doc.publisherAddress;
+      address.setAttribute('aria-label','Publisher’s PDF address');
+      const copy = action('Copy PDF address',async()=>{
+        try { await navigator.clipboard.writeText(address.value); copy.textContent='Address copied'; }
+        catch { address.focus(); address.select(); }
+      });
+      textSection.append(address,copy,node('p','',doc.pdfPages+' PDF pages'));
+      if (doc.pdfHash) localPDFReader(doc,textSection);
+      if (doc.readingIndex?.length) {
+        const list=node('ul');
+        for (const item of doc.readingIndex) list.append(node('li','',item.topic+' · p. '+item.page));
+        textSection.append(node('h2','','Find a topic in the guide'),list);
+      }
+    }
   } else if (doc.sourceEmbed) {
     renderEmbeddedSource(doc,textSection);
   } else {
     body.textContent = 'Read the complete text on the publisher’s website.';
-    textSection.append(body, officialLink(doc.url,'Read the original'));
+    textSection.append(body, officialLink(doc.verifiedCopy || doc.url,'Read the original'));
+  }
+  if (doc.printedOriginal) {
+    const pages = printedPages(doc);
+    if (inline) textSection.insertBefore(pages,body); else textSection.append(pages);
   }
   main.append(textSection);
   if ((inline || doc.sourceEmbed) && (doc.attribution || doc.licenseUrl)) {
@@ -475,7 +563,20 @@ async function renderReader(version, shouldFocus, focusLanguage) {
     main.append(credits);
   }
   side.setAttribute('aria-label','Document details');
-  side.append(officialLink(doc.url,'Official source'));
+  if (doc.url) side.append(officialLink(doc.url,doc.sourceLabel || 'Official source'));
+  if (doc.officialAnnex) side.append(officialLink(doc.officialAnnex,'Official form (PDF)'));
+  if (doc.verifiedCopy) side.append(officialLink(doc.verifiedCopy,'Verified publisher copy'));
+  if (doc.illustratedURL) {
+    side.append(officialLink(doc.illustratedURL,'Illustrated ATO edition'));
+    if (doc.figures?.length) {
+      const details=node('details',''), list=node('ol','');
+      details.append(node('summary','','Figures in this publication'));
+      for (const [i,figure] of doc.figures.entries()) {
+        const entry=node('li',''); entry.append(officialLink(figure.url,figure.caption || 'Figure '+(i+1))); list.append(entry);
+      }
+      details.append(list); side.append(details);
+    }
+  }
   const copy=action('Copy link',async()=>{
     try { await navigator.clipboard.writeText(location.href); copy.lastChild.textContent='Link copied'; }
     catch { const url=node('input');url.readOnly=true;url.value=location.href;url.setAttribute('aria-label','Document link');copy.replaceWith(url);url.select(); }
@@ -510,11 +611,11 @@ async function renderReader(version, shouldFocus, focusLanguage) {
       if (version!==drawId) return;
       const text=shard.texts[doc.id];
       if(typeof text!=='string' || !text.trim()) throw new Error('Missing source text');
-      body.lang=doc.language || 'en'; body.dir='auto'; body.textContent=text;
+      body.lang=doc.language || 'en'; body.dir=doc.language==='he' ? 'rtl' : 'auto'; body.textContent=text;
     }
   } catch {
     if (version!==drawId) return;
-    const fallback = english ? action('Read the original',()=>navigate({lang:''},{replace:true,focusLanguage:true}))
+    const fallback = english ? action('Read the original',()=>navigate({lang:doc.readable ? '' : 'original'},{replace:true,focusLanguage:true}))
                              : officialLink(doc.url,'Read the original');
     body.replaceChildren(english ? 'The translation could not be loaded. ' : 'The source text could not be loaded. ',
                          action('Retry',()=>render()), ' or ',fallback);
@@ -525,6 +626,7 @@ async function renderReader(version, shouldFocus, focusLanguage) {
 
 function render({focusResults=false,focusReader=false,focusLanguage=false,restoredScroll}={}) {
   if (!catalog) return;
+  if (localPDF) { URL.revokeObjectURL(localPDF); localPDF=''; }
   const version=++drawId;
   const indexView = subjects.size>0 && state.view==='subjects' && !state.doc;
   $('subject-index').hidden = !indexView;
@@ -585,7 +687,9 @@ async function init() {
         subjectCounts.set(id,(subjectCounts.get(id) || 0)+1);
       }
       const aliases = doc.country === 'US' ? noticeCitationAliases(doc.citation) : [];
-      doc.lookup=[doc.title,doc.citation,doc.summary,doc.excerpt,doc.publisher,doc.type,countryName(doc.country),...(doc.topics || []),...topicTerms,...aliases].map(fold);
+      const memo = /^AM-(\d{4})-(\d{3})$/i.exec(doc.citation);
+      if (memo) aliases.push('IRS GLAMs','AM ' + memo[1] + '-' + memo[2], 'GLAM ' + memo[1] + '-' + memo[2]);
+      doc.lookup=[doc.title,doc.citation,doc.summary,doc.excerpt,doc.publisher,doc.type,countryName(doc.country),...(doc.readingIndex || []).map(item=>item.topic),...(doc.topics || []),...topicTerms,...aliases].map(fold);
     }
     byId=new Map(records.map(r=>[r.id,r]));
     configureFilters(); render();
@@ -593,5 +697,9 @@ async function init() {
     catalog=null; $('list').setAttribute('aria-busy','false');
     $('list').replaceChildren(emptyState('Library unavailable','The document index could not be loaded.','Try again',init));
   }
+}
+async function hexDigest(bytes) {
+  const digest=await crypto.subtle.digest('SHA-256',bytes);
+  return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
 }
 init();

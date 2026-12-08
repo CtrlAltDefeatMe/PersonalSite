@@ -7,8 +7,8 @@
   <meta name="description" content="Search transfer pricing legislation and tax authority guidance by country, subject, citation, or full text in English and the original language.">
   <title>TP Radar · Transfer pricing library</title>
   <link rel="icon" href="./assets/herr.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=3">
-  <script src="./app.js?v=5" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=7">
+  <script src="./app.js?v=11" defer></script>
 </head>
 <body>
   <svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -31,6 +31,7 @@
       <a class="brand" href="./" aria-label="TP Radar library"><svg class="brand-mark" aria-hidden="true"><use href="#i-radar"></use></svg><span>TP Radar</span></a>
       <nav class="head-nav" aria-label="Library navigation">
         <a id="index-link" class="index-link" href="?view=subjects" hidden>Subject index</a>
+        <a class="index-link feedback-link" href="mailto:thomas@herr.net?subject=TP%20Radar">Provide Feedback</a>
         <a class="herr-link" href="https://www.herr.net/" aria-label="Herr.net"><img alt="" src="./assets/herr.svg" width="20" height="20"><span>Herr.net</span><svg class="icon small" aria-hidden="true"><use href="#i-external"></use></svg></a>
       </nav>
     </div>
@@ -49,7 +50,7 @@
               <button type="submit">Search</button>
             </form>
           </div>
-          <div class="map-art" aria-hidden="true"></div>
+          <div class="map-art" role="img" aria-label="World map highlighting the jurisdictions in TP Radar"></div>
         </div>
       </section>
       <div class="wrap workspace">
@@ -89,7 +90,7 @@
               <input id="find-subject" type="search" placeholder="Find a subject by name or abbreviation" autocomplete="off" maxlength="150">
             </div>
           </div>
-          <div class="map-art" aria-hidden="true"></div>
+          <div class="map-art" role="img" aria-label="World map highlighting the jurisdictions in TP Radar"></div>
         </div>
       </div>
       <div class="wrap index-content">
@@ -102,6 +103,6 @@
     <article id="reader" class="reader wrap" hidden aria-labelledby="reader-title"></article>
     <noscript><div class="wrap state-note">Please enable JavaScript to search the TP Radar library.</div></noscript>
   </main>
-  <footer class="site-footer"><div class="wrap"><span>TP Radar</span><a href="https://www.herr.net/">Thomas Herr</a></div></footer>
+  <footer class="site-footer"><div class="wrap"><span>TP Radar</span><a href="./coverage.html">Source coverage</a><a href="https://www.herr.net/">Thomas Herr</a></div></footer>
 </body>
 </html>
