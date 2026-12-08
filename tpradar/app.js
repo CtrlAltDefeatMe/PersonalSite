@@ -47,6 +47,7 @@ function dateLabel(value) {
 }
 
 function countryName(code) {
+  if (code === 'OECD') return 'OECD';
   if (countries[code]) return countries[code];
   try { return new Intl.DisplayNames(['en'], {type:'region'}).of(code) || code; }
   catch { return code; }
@@ -114,7 +115,7 @@ function highlight(element, text, needles) {
 function readState() {
   const params = new URL(location.href).searchParams;
   const sort = params.get('sort');
-  return {q:(params.get('q') || '').slice(0,350), country:/^[A-Z]{2}$/.test(params.get('country') || '') ? params.get('country') : '',
+  return {q:(params.get('q') || '').slice(0,350), country:/^(?:[A-Z]{2}|OECD)$/.test(params.get('country') || '') ? params.get('country') : '',
     type:Object.hasOwn(groups, params.get('type')) ? params.get('type') : '', sort:['title','country'].includes(sort) ? sort : 'recent',
     topic:params.get('topic') || '', view:params.get('view') === 'subjects' ? 'subjects' : '', find:(params.get('find') || '').slice(0,150),
     page:Math.max(1, parseInt(params.get('page'),10) || 1), doc:params.get('doc') || '',
@@ -223,7 +224,7 @@ function badges(record) {
 
 function configureFilters() {
   const present = [...new Set(records.map(doc=>doc.country))].map(code=>({code,name:countryName(code)}));
-  const countryRows = [{code:'',name:'All jurisdictions'}, ...present.sort((a,b)=>collator.compare(a.name,b.name))];
+  const countryRows = [{code:'',name:'All sources'}, ...present.sort((a,b)=>collator.compare(a.name,b.name))];
   for (const {code, name} of countryRows) {
     const label = node('label','country');
     const input = node('input');
@@ -232,7 +233,7 @@ function configureFilters() {
     const count = code ? records.filter(doc=>doc.country===code).length : records.length;
     const countLabel = node('span','count',String(count));
     countLabel.setAttribute('aria-hidden','true');
-    const badge = code ? node('span','code',code) : icon('globe');
+    const badge = code && code !== 'OECD' ? node('span','code',code) : icon('globe');
     badge.setAttribute('aria-hidden','true');
     label.append(input,badge,node('span','',name),countLabel);
     $('countries').append(label);
@@ -343,6 +344,15 @@ async function renderList(version, focusResults, restoredScroll) {
   $('type').value = state.type; $('sort').value = state.sort; $('topic').value = state.topic;
   for (const input of $('countries').querySelectorAll('input')) input.checked = state.country === input.value;
   $('reset').hidden = !(state.q || state.country || state.type || state.topic);
+  const contents = $('collection-contents');
+  contents.replaceChildren();
+  if (state.country === 'OECD' && !state.q && !state.topic && !state.type) {
+    for (const [edition, label] of [['tpg-2022','2022 Guidelines contents'], ['amount-b-2025','Amount B report contents']]) {
+      const overview = records.find(r=>r.edition === edition && r.editionOrder === 0);
+      if (overview) contents.append(linkTo(label, {...state,doc:overview.id}, 'back-link'));
+    }
+  }
+  contents.hidden = !contents.childElementCount;
   updateFilterToggle();
   const needles = terms(state.q), loaded = new Map(), translated = new Map(), englishHits = new Map();
   let failed = false;
@@ -459,6 +469,24 @@ function printedPages(doc) {
   return details;
 }
 
+function editionContents(doc) {
+  const chapters = records.filter(r=>r.edition === doc.edition).sort((a,b)=>a.editionOrder-b.editionOrder);
+  const details = node('details','edition-contents');
+  details.open = doc.editionOrder === 0;
+  details.append(node('summary','','Table of contents'));
+  const list = node('ul','');
+  for (const chapter of chapters) {
+    const item = node('li','');
+    const entry = chapter.id === doc.id ? node('span','',chapter.title) :
+      linkTo(chapter.title, {...state,doc:chapter.id,lang:''}, '');
+    if (chapter.id === doc.id) entry.setAttribute('aria-current','page');
+    item.append(entry);
+    list.append(item);
+  }
+  details.append(list);
+  return details;
+}
+
 function localPDFReader(doc, section) {
   const label = node('label','','Read your PDF here');
   const input = node('input','publisher-address');
@@ -509,12 +537,13 @@ async function renderReader(version, shouldFocus, focusLanguage) {
   if (doc.authorityNote) head.append(node('p','reader-citation',doc.authorityNote));
   if (doc.subjects.length) head.append(topicLinks(doc));
   const layout=node('div','reader-layout'), main=node('div','reader-body'), side=node('aside','reader-tools');
+  if (doc.edition) main.append(editionContents(doc));
   if (doc.summary) {
     const summary=node('section','reader-summary');
     summary.append(node('h2','','English summary'),node('p','',doc.summary)); main.append(summary);
   }
   const textSection=node('section'), body=node('div','official-body');
-  textSection.append(node('h2','',english ? 'English translation' : 'Source text'));
+  textSection.append(node('h2','',english ? 'English translation' : doc.readerHeading || 'Source text'));
   if (english) {
     const label = doc.translationKind === 'publisher' || doc.translationKind === 'official'
       ? 'English text from the publisher.' : 'AI translation from ' + (languages[doc.language] || doc.language) + '.';
@@ -563,7 +592,12 @@ async function renderReader(version, shouldFocus, focusLanguage) {
     main.append(credits);
   }
   side.setAttribute('aria-label','Document details');
-  if (doc.url) side.append(officialLink(doc.url,doc.sourceLabel || 'Official source'));
+  if (doc.url && doc.url !== doc.publisherPDF) side.append(officialLink(doc.url,doc.sourceLabel || 'Official source'));
+  if (doc.publisherPDF) {
+    const pdfLink = node('div','');
+    pdfLink.append(officialLink(doc.publisherPDF,'Publisher PDF'));
+    side.append(pdfLink);
+  }
   if (doc.officialAnnex) side.append(officialLink(doc.officialAnnex,'Official form (PDF)'));
   if (doc.verifiedCopy) side.append(officialLink(doc.verifiedCopy,'Verified publisher copy'));
   if (doc.illustratedURL) {

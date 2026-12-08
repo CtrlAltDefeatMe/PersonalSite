@@ -32,6 +32,14 @@ button:disabled{cursor:default;opacity:.45}
 .map-art{position:absolute;z-index:-1;pointer-events:none;top:-7%;bottom:-11%;right:-3%;width:52%;background:url("./assets/coverage-map.svg?v=1") center center/contain no-repeat;opacity:.97;mask-image:linear-gradient(90deg,transparent,#000 13%,#000 98%,transparent)}
 .search-box{display:flex;align-items:center;gap:.7rem;padding:.4rem .4rem .4rem 1.05rem;background:white;border:1px solid #f1f5ef;border-radius:7px;max-width:35.5rem;box-shadow:0 4px 16px #001c2033}
 .search-box:focus-within{outline:3px solid #81d6bd;outline-offset:3px}
+.oecd-link{display:inline-block;margin-top:1rem;color:#e0efe9;font-size:.92rem;font-weight:600;text-underline-offset:.2em}
+#collection-contents{padding:.9rem 0;border-bottom:1px solid var(--line)}
+#collection-contents:not([hidden]){display:flex;gap:.45rem 1.3rem;flex-wrap:wrap}
+.edition-contents{margin-bottom:1.5rem;border:1px solid var(--line);border-radius:.4rem;padding:.75rem 1rem}
+.edition-contents summary{cursor:pointer;color:var(--teal);font-weight:650}
+.edition-contents ul{margin:.75rem 0 0;padding-left:1.15rem}
+.edition-contents li{margin:.45rem 0;line-height:1.45}
+.edition-contents a{color:var(--teal);text-underline-offset:.16em}
 .search-box>.icon{color:#55726d;stroke-width:1.8}
 .search-box input{flex:1;width:0;min-width:0;height:2.45rem;padding:0;border:none;background:transparent;color:var(--ink);font-size:.96rem;outline:none}
 .search-box input::placeholder{color:#60706f;opacity:1}
