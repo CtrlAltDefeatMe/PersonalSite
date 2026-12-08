@@ -7,8 +7,8 @@
   <meta name="description" content="Search transfer pricing legislation and tax authority guidance by country, subject, citation, or full text in English and the original language.">
   <title>TP Radar · Transfer pricing library</title>
   <link rel="icon" href="./assets/herr.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=10">
-  <script src="./app.js?v=14" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=11">
+  <script src="./app.js?v=15" defer></script>
 </head>
 <body>
   <svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -50,6 +50,7 @@
               <button type="submit">Search</button>
             </form>
             <div class="collection-links">
+              <a href="./treaties/">Browse tax treaties <span aria-hidden="true">→</span></a>
               <a href="?country=OECD">Browse OECD Guidelines <span aria-hidden="true">→</span></a>
               <a href="?country=UN">Browse UN guidance <span aria-hidden="true">→</span></a>
             </div>
@@ -68,6 +69,7 @@
             <div id="topic-filter" class="type-filter topic-filter" hidden><label for="topic">Subject</label><div class="select-wrap"><select id="topic"><option value="">All subjects</option></select><svg class="icon small" aria-hidden="true"><use href="#i-down"></use></svg></div></div>
             <fieldset class="countries"><legend>Jurisdiction or organisation</legend><div id="countries"></div></fieldset>
             <div class="type-filter"><label for="type">Document type</label><div class="select-wrap"><select id="type"><option value="">All document types</option></select><svg class="icon small" aria-hidden="true"><use href="#i-down"></use></svg></div></div>
+            <div class="type-filter" id="partner-filter" hidden><label for="partner">Treaty partner</label><div class="select-wrap"><select id="partner"><option value="">All treaty partners</option></select><svg class="icon small" aria-hidden="true"><use href="#i-down"></use></svg></div></div>
           </div>
         </aside>
         <section class="results" aria-labelledby="results-title">

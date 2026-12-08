@@ -1,7 +1,7 @@
 'use strict';
 
 const countries = {AE:'United Arab Emirates', CL:'Chile', CO:'Colombia', GR:'Greece', HK:'Hong Kong', KE:'Kenya', MY:'Malaysia', SA:'Saudi Arabia', VN:'Vietnam', AR:'Argentina', AT:'Austria', BE:'Belgium', ID:'Indonesia', KR:'South Korea', LU:'Luxembourg', PT:'Portugal', SE:'Sweden', TR:'Turkey', TW:'Taiwan', UA:'Ukraine', AU:'Australia', BR:'Brazil', CA:'Canada', CN:'China', DK:'Denmark', FR:'France', DE:'Germany', IE:'Ireland', IL:'Israel', IT:'Italy', JP:'Japan', MX:'Mexico', NL:'Netherlands', NZ:'New Zealand', PL:'Poland', SG:'Singapore', ZA:'South Africa', ES:'Spain', CH:'Switzerland', TH:'Thailand', GB:'United Kingdom', US:'United States'};
-const groups = {Statute:'Statutes', Regulation:'Regulations', Notice:'Notices', Guidance:'Guidance'};
+const groups = {Statute:'Statutes', Regulation:'Regulations', Notice:'Notices', Guidance:'Guidance', Treaty:'Treaties'};
 const languages = {ar:'Arabic', el:'Greek', ms:'Malay', vi:'Vietnamese', 'zh-hant':'Traditional Chinese', ko:'Korean', tr:'Turkish', id:'Indonesian', sv:'Swedish', uk:'Ukrainian', da:'Danish', de:'German', en:'English', es:'Spanish', fr:'French', he:'Hebrew', it:'Italian', ja:'Japanese', nl:'Dutch', pl:'Polish', pt:'Portuguese', th:'Thai', zh:'Chinese'};
 const perPage = 12;
 const indexURL = new URL('./data/index.json', document.baseURI);
@@ -57,6 +57,10 @@ function countryName(code) {
   if (countries[code]) return countries[code];
   try { return new Intl.DisplayNames(['en'], {type:'region'}).of(code) || code; }
   catch { return code; }
+}
+
+function documentCountries(doc) {
+  return doc.treatyParties || [doc.country];
 }
 
 function fold(value) {
@@ -123,6 +127,7 @@ function readState() {
   const sort = params.get('sort');
   return {q:(params.get('q') || '').slice(0,350), country:/^(?:[A-Z]{2}|OECD)$/.test(params.get('country') || '') ? params.get('country') : '',
     type:Object.hasOwn(groups, params.get('type')) ? params.get('type') : '', sort:['title','country'].includes(sort) ? sort : 'recent',
+    partner:params.get('type') === 'Treaty' && /^[A-Z]{2}$/.test(params.get('partner') || '') ? params.get('partner') : '',
     topic:params.get('topic') || '', view:params.get('view') === 'subjects' ? 'subjects' : '', find:(params.get('find') || '').slice(0,150),
     page:Math.max(1, parseInt(params.get('page'),10) || 1), doc:params.get('doc') || '',
     lang:params.has('doc') && ['en','original'].includes(params.get('lang')) ? params.get('lang') : ''};
@@ -130,7 +135,7 @@ function readState() {
 
 function urlFor(next) {
   const url = new URL(location.href);
-  for (const name of ['q','country','type','topic','sort','page','doc','view','find','lang']) {
+  for (const name of ['q','country','partner','type','topic','sort','page','doc','view','find','lang']) {
     const value = name === 'lang' && !next.doc ? '' : next[name];
     if (!value || (name === 'sort' && value === 'recent') || (name === 'page' && value === 1)) url.searchParams.delete(name);
     else url.searchParams.set(name, value);
@@ -143,6 +148,7 @@ function navigate(change, {replace = false, focusResults = false, focusLanguage 
   clearTimeout(debounceTimer);
   const next = {...state, ...change};
   if (!next.doc) next.lang = '';
+  if (next.type !== 'Treaty') next.partner = '';
   const url = urlFor(next);
   if (url.href !== location.href) {
     if (!replace) history.replaceState({...history.state, scrollY:window.scrollY}, '', location.href);
@@ -221,7 +227,7 @@ function pageSort(a, b) {
 
 function badges(record) {
   const row = node('div', 'doc-meta');
-  const country = node('span','country-tag',countryName(record.country));
+  const country = node('span','country-tag',documentCountries(record).map(countryName).join(' · '));
   const type = node('span','type-label');
   type.append(icon('doc'),record.type || record.group);
   row.append(country,type);
@@ -229,14 +235,14 @@ function badges(record) {
 }
 
 function configureFilters() {
-  const present = [...new Set(records.map(doc=>doc.country))].map(code=>({code,name:countryName(code)}));
+  const present = [...new Set(records.flatMap(documentCountries))].map(code=>({code,name:countryName(code)}));
   const countryRows = [{code:'',name:'All sources'}, ...present.sort((a,b)=>collator.compare(a.name,b.name))];
   for (const {code, name} of countryRows) {
     const label = node('label','country');
     const input = node('input');
     input.type = 'radio'; input.name = 'country'; input.value = code;
     input.addEventListener('change', () => navigate({country:code, q:$('query').value.trim(), page:1}));
-    const count = code ? records.filter(doc=>doc.country===code).length : records.length;
+    const count = code ? records.filter(doc=>documentCountries(doc).includes(code)).length : records.length;
     const countLabel = node('span','count',String(count));
     countLabel.setAttribute('aria-hidden','true');
     const badge = code && !['OECD','UN'].includes(code) ? node('span','code',code) : icon('globe');
@@ -244,7 +250,13 @@ function configureFilters() {
     label.append(input,badge,node('span','',name),countLabel);
     $('countries').append(label);
   }
-  for (const [key, name] of Object.entries(groups)) $('type').add(new Option(name,key));
+  for (const [key, name] of Object.entries(groups)) {
+    if (key !== 'Treaty' || records.some(doc=>doc.group === 'Treaty')) $('type').add(new Option(name,key));
+  }
+  const partners = [...new Set(records.flatMap(doc=>doc.treatyParties || []))];
+  for (const code of partners.sort((a,b)=>collator.compare(countryName(a),countryName(b)))) {
+    $('partner').add(new Option(countryName(code),code));
+  }
   for (const {id,label} of subjects.values()) $('topic').add(new Option(label,id));
   $('index-link').hidden = $('topic-filter').hidden = !subjects.size;
 }
@@ -318,7 +330,9 @@ function resultCard(record, needles, shard, english) {
     meta.append(time);
   }
   const heading = node('h3');
-  const link = linkTo('',{...state,doc:record.id,lang:english ? 'en' : ''},'result-link');
+  const link = record.treatyFullText ? node('a','result-link')
+    : linkTo('',{...state,doc:record.id,lang:english ? 'en' : ''},'result-link');
+  if (record.treatyFullText) link.href = record.treatyFullText;
   highlight(link,english?.title || record.title || record.citation,needles);
   heading.append(link); item.append(meta,heading);
   if (record.citation && record.citation!==record.title) {
@@ -329,6 +343,29 @@ function resultCard(record, needles, shard, english) {
     const excerpt = node('p','excerpt'); highlight(excerpt,snippet,needles); item.append(excerpt);
   }
   if (record.subjects.length) item.append(topicLinks(record));
+  if (record.treatySections && (needles.length || state.topic)) {
+    const matches = record.treatySections.filter(section => {
+      if (state.topic && !section.subjects.includes(state.topic)) return false;
+      const source = shard?.texts[record.id] || '';
+      const topicWords = section.subjects.flatMap(id=>{
+        const subject = subjects.get(id);
+        return subject ? [subject.label,...subject.aliases] : [];
+      });
+      const fields = [section.label, source.slice(section.start, section.end),...topicWords].map(fold);
+      return needles.every(term => fields.some(field=>field.includes(term)) ||
+        documentCountries(record).some(code=>[fold(countryName(code)),fold(code)].includes(term)));
+    });
+    if (matches.length) {
+      const nav = node('nav','article-hits');
+      nav.setAttribute('aria-label','Matching treaty articles');
+      for (const section of matches) {
+        const anchor = node('a','',section.label);
+        anchor.href = record.treatyPage + '#' + section.anchor;
+        nav.append(anchor);
+      }
+      item.append(nav);
+    }
+  }
   item.append(icon('chevron','result-arrow'));
   return item;
 }
@@ -341,7 +378,7 @@ function emptyState(title, detail, label, handler) {
 }
 
 function resetFilters() {
-  navigate({q:'',country:'',type:'',topic:'',page:1,doc:''});
+  navigate({q:'',country:'',partner:'',type:'',topic:'',page:1,doc:''});
 }
 
 async function renderList(version, focusResults, restoredScroll) {
@@ -349,6 +386,8 @@ async function renderList(version, focusResults, restoredScroll) {
   if ($('query').value !== state.q) $('query').value = state.q;
   currentQuery = state.q;
   $('type').value = state.type; $('sort').value = state.sort; $('topic').value = state.topic;
+  $('partner-filter').hidden = state.type !== 'Treaty';
+  $('partner').value = state.partner;
   for (const input of $('countries').querySelectorAll('input')) input.checked = state.country === input.value;
   $('reset').hidden = !(state.q || state.country || state.type || state.topic);
   const contents = $('collection-contents');
@@ -383,7 +422,9 @@ async function renderList(version, focusResults, restoredScroll) {
   updateFilterToggle();
   const needles = terms(state.q), loaded = new Map(), translated = new Map(), englishHits = new Map();
   let failed = false;
-  const candidates = records.filter(r=>(!state.country || state.country === r.country) && (!state.type || state.type === r.group));
+  const candidates = records.filter(r=>(!state.country || documentCountries(r).includes(state.country)) &&
+    (!state.partner || (r.treatyParties?.includes(state.partner) && state.partner !== state.country)) &&
+    (!state.type || state.type === r.group || (state.type === 'Treaty' && r.treatyParties)));
   $('list').setAttribute('aria-busy','true');
   $('search-message').replaceChildren();
   if (needles.length) {
@@ -567,6 +608,17 @@ async function renderReader(version, shouldFocus, focusLanguage) {
     top.append(editions);
   }
   head.append(top,title);
+  if (doc.treatyPage) {
+    const nav = node('nav','article-hits');
+    nav.setAttribute('aria-label','Treaty navigation');
+    const whole = node('a','','Read the full convention'); whole.href = doc.treatyPage;
+    nav.append(whole);
+    if (doc.treatyArticleLink) {
+      const article = node('a','',(doc.treatyArticleLabel || 'Article') + ' in the convention'); article.href = doc.treatyArticleLink;
+      nav.append(article);
+    }
+    head.append(nav);
+  }
   if (doc.citation && (english || doc.citation!==doc.title)) head.append(node('p','reader-citation',doc.citation));
   if (doc.authorityNote) head.append(node('p','reader-citation',doc.authorityNote));
   if (doc.subjects.length) head.append(topicLinks(doc));
@@ -753,11 +805,12 @@ $('query').addEventListener('input',()=>{
 });
 $('sort').addEventListener('change',()=>navigate({sort:$('sort').value,q:$('query').value.trim(),page:1}));
 $('type').addEventListener('change',()=>navigate({type:$('type').value,q:$('query').value.trim(),page:1}));
+$('partner').addEventListener('change',()=>navigate({partner:$('partner').value,q:$('query').value.trim(),page:1}));
 $('topic').addEventListener('change',()=>navigate({topic:$('topic').value,q:$('query').value.trim(),page:1}));
 $('find-subject').addEventListener('input',()=>navigate({find:$('find-subject').value},{replace:true}));
 $('reset').addEventListener('click',resetFilters);
 function updateFilterToggle() {
-  const count = [state.country,state.type,state.topic].filter(Boolean).length;
+  const count = [state.country,state.partner,state.type,state.topic].filter(Boolean).length;
   const opened = $('filter-body').classList.contains('is-open');
   $('filter-toggle').firstChild.textContent = opened?'Hide filters ':count?'Show filters (' + count + ') ':'Show filters ';
 }
@@ -786,6 +839,8 @@ async function init() {
         subjectCounts.set(id,(subjectCounts.get(id) || 0)+1);
       }
       const aliases = doc.country === 'US' ? noticeCitationAliases(doc.citation) : [];
+      if (doc.treatyParties) aliases.push('bilateral tax treaty','double taxation agreement','DTA',
+        ...doc.treatyParties, ...doc.treatyParties.map(countryName));
       if (doc.country === 'AE') aliases.push('UAE');
       if (doc.country === 'SA') aliases.push('KSA');
       if (doc.country === 'VN') aliases.push('Viet Nam');

@@ -164,3 +164,29 @@ mark{background:#f6dfa2;color:inherit;border-radius:2px}
 @media(max-width:365px){.head-inner{height:auto;min-height:3.75rem;flex-wrap:wrap;gap:.4rem;padding-block:.4rem}.head-nav{flex-wrap:wrap}}
 
 .printed-pages{margin:.75rem 0 1rem}.printed-pages summary{color:var(--teal);cursor:pointer;font-weight:600}.printed-pages[open] summary{margin-bottom:.55rem}
+
+.article-hits{display:flex;flex-wrap:wrap;gap:.6rem 1rem;margin:.85rem 0;font-size:.9rem}
+.article-hits a{position:relative;z-index:1}
+.treaty-reader{max-width:64rem;padding-block:2rem 4rem;min-height:75vh}
+.treaty-reader .reader-head{margin-top:1rem}
+.treaty-search,.treaty-filters{margin:1.2rem 0}
+.treaty-search label,.treaty-filters label{display:block;color:var(--ink);font-weight:650}
+.treaty-search div,.treaty-filters{display:flex;gap:.75rem;align-items:end;flex-wrap:wrap}
+.treaty-search input,.treaty-filters input,.treaty-filters select{display:block;background:#fff;padding:.6rem .7rem;border:1px solid #8caaa0;border-radius:4px;max-width:100%;margin-top:.3rem;min-height:2.65rem}
+.treaty-search input{width:min(100%,28rem)}
+.treaty-reader h2,.treaty-reader h3{font-family:var(--serif);line-height:1.25;font-weight:500}
+.treaty-reader h2{font-size:1.65rem}
+.treaty-reader h3{font-size:1.35rem}
+.treaty-contents,.treaty-application,.treaty-edition{border-top:1px solid var(--line);padding-top:.5rem;margin-top:1.6rem}
+.treaty-reader [id]{scroll-margin-top:1rem}
+#article-links{padding:0;list-style:none;columns:2;column-gap:2rem}
+#article-links li{break-inside:avoid;margin:0 0 .6rem}
+.treaty-facts{display:flex;flex-wrap:wrap;gap:1rem 2rem}
+.treaty-facts dt{color:var(--muted);font-size:.86rem}.treaty-facts dd{margin:.2rem 0}
+.treaty-section{max-width:52rem}.treaty-section h2{font-size:1.3rem}
+.treaty-notes li{line-height:1.5;margin-bottom:.6rem}.treaty-notes li p{margin:.2rem 0}
+.treaty-edition .official-body{max-width:52rem;margin:1.1rem 0;white-space:pre-wrap}
+.treaty-article{padding-block:.25rem;border-top:1px solid var(--line)}.treaty-article h3 a{color:inherit;text-decoration:none}
+.treaty-article h3 a:hover,.treaty-paragraph a:hover{text-decoration:underline}.treaty-paragraph a{color:var(--teal);text-decoration:none}
+@media(max-width:650px){#article-links{columns:1}.treaty-reader{padding-top:1.3rem}.treaty-filters label,.treaty-filters select,.treaty-filters input{width:100%}.treaty-search div{align-items:stretch}.treaty-search input{flex:1;min-width:0}.treaty-article h3{font-size:1.25rem}}
+.treaty-heading{display:block;margin:.18rem 0 0;font:650 .9rem/1.45 var(--sans);letter-spacing:.035em}
