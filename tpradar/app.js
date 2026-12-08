@@ -1,8 +1,8 @@
 'use strict';
 
-const countries = {AR:'Argentina', AT:'Austria', BE:'Belgium', ID:'Indonesia', KR:'South Korea', LU:'Luxembourg', PT:'Portugal', SE:'Sweden', TR:'Turkey', TW:'Taiwan', UA:'Ukraine', AU:'Australia', BR:'Brazil', CA:'Canada', CN:'China', DK:'Denmark', FR:'France', DE:'Germany', IE:'Ireland', IL:'Israel', IT:'Italy', JP:'Japan', MX:'Mexico', NL:'Netherlands', NZ:'New Zealand', PL:'Poland', SG:'Singapore', ZA:'South Africa', ES:'Spain', CH:'Switzerland', TH:'Thailand', GB:'United Kingdom', US:'United States'};
+const countries = {AE:'United Arab Emirates', CL:'Chile', CO:'Colombia', GR:'Greece', HK:'Hong Kong', KE:'Kenya', MY:'Malaysia', SA:'Saudi Arabia', VN:'Vietnam', AR:'Argentina', AT:'Austria', BE:'Belgium', ID:'Indonesia', KR:'South Korea', LU:'Luxembourg', PT:'Portugal', SE:'Sweden', TR:'Turkey', TW:'Taiwan', UA:'Ukraine', AU:'Australia', BR:'Brazil', CA:'Canada', CN:'China', DK:'Denmark', FR:'France', DE:'Germany', IE:'Ireland', IL:'Israel', IT:'Italy', JP:'Japan', MX:'Mexico', NL:'Netherlands', NZ:'New Zealand', PL:'Poland', SG:'Singapore', ZA:'South Africa', ES:'Spain', CH:'Switzerland', TH:'Thailand', GB:'United Kingdom', US:'United States'};
 const groups = {Statute:'Statutes', Regulation:'Regulations', Notice:'Notices', Guidance:'Guidance'};
-const languages = {ko:'Korean', tr:'Turkish', id:'Indonesian', sv:'Swedish', uk:'Ukrainian', da:'Danish', de:'German', en:'English', es:'Spanish', fr:'French', he:'Hebrew', it:'Italian', ja:'Japanese', nl:'Dutch', pl:'Polish', pt:'Portuguese', th:'Thai', zh:'Chinese'};
+const languages = {ar:'Arabic', el:'Greek', ms:'Malay', vi:'Vietnamese', 'zh-hant':'Traditional Chinese', ko:'Korean', tr:'Turkish', id:'Indonesian', sv:'Swedish', uk:'Ukrainian', da:'Danish', de:'German', en:'English', es:'Spanish', fr:'French', he:'Hebrew', it:'Italian', ja:'Japanese', nl:'Dutch', pl:'Polish', pt:'Portuguese', th:'Thai', zh:'Chinese'};
 const perPage = 12;
 const indexURL = new URL('./data/index.json', document.baseURI);
 indexURL.search = new URL(document.currentScript.src).search;
@@ -559,6 +559,13 @@ async function renderReader(version, shouldFocus, focusLanguage) {
   const top = node('div','reader-heading-bar');
   top.append(badges(doc));
   if (canTranslate) top.append(languageSwitch(doc,english));
+  else if (doc.englishSource && !doc.readable) {
+    const editions = node('nav','language-switch');
+    editions.setAttribute('aria-label','Published language editions');
+    editions.append(icon('globe','small'),officialLink(doc.publisherPDF || doc.url,(languages[doc.language] || doc.language)+' (original)'),
+      officialLink(doc.englishSource,'English (publisher)'));
+    top.append(editions);
+  }
   head.append(top,title);
   if (doc.citation && (english || doc.citation!==doc.title)) head.append(node('p','reader-citation',doc.citation));
   if (doc.authorityNote) head.append(node('p','reader-citation',doc.authorityNote));
@@ -590,10 +597,13 @@ async function renderReader(version, shouldFocus, focusLanguage) {
     body.setAttribute('aria-busy','true');
     body.textContent = english ? 'Loading English translation…' : 'Loading source text…';
     textSection.append(body);
-  } else if (doc.country === 'UN' && doc.publisherPDF) {
+  } else if (doc.publisherPDF) {
     textSection.firstChild.textContent = doc.language === 'es' ? 'Read the Spanish original' : 'Read the publication';
+    if (doc.referenceAccess) textSection.append(node('p','',doc.referenceAccess));
     const primary = doc.verifiedCopy || doc.publisherPDF;
     textSection.append(officialLink(primary,doc.verifiedCopy ? 'Read a verified copy of the publisher PDF' : 'Read the publisher PDF'));
+    if (doc.englishSource) textSection.append(' · ',officialLink(doc.englishSource,'Read the published English edition'));
+    if (doc.indexedEnglish) textSection.append(node('p','translation-credit','English keywords also search the complete English text.'));
     if (doc.readingIndex?.length) {
       const contents = node('details','edition-contents');
       contents.append(node('summary','','Find a section in the PDF'));
@@ -632,13 +642,14 @@ async function renderReader(version, shouldFocus, focusLanguage) {
   } else {
     body.textContent = 'Read the complete text on the publisher’s website.';
     textSection.append(body, officialLink(doc.verifiedCopy || doc.url,'Read the original'));
+    if (doc.englishSource) textSection.append(' · ',officialLink(doc.englishSource,'Read the published English edition'));
   }
   if (doc.printedOriginal) {
     const pages = printedPages(doc);
     if (inline) textSection.insertBefore(pages,body); else textSection.append(pages);
   }
   main.append(textSection);
-  if ((inline || doc.sourceEmbed || doc.country === 'UN') && (doc.attribution || doc.licenseUrl)) {
+  if ((inline || doc.sourceEmbed || doc.country === 'UN' || doc.publisherPDF || doc.indexedEnglish) && (doc.attribution || doc.licenseUrl)) {
     const credits=node('p','source-attribution',doc.attribution || '');
     if (doc.licenseUrl) credits.append(' ',officialLink(doc.licenseUrl,'Source terms'));
     main.append(credits);
@@ -699,7 +710,7 @@ async function renderReader(version, shouldFocus, focusLanguage) {
       if (version!==drawId) return;
       const text=shard.texts[doc.id];
       if(typeof text!=='string' || !text.trim()) throw new Error('Missing source text');
-      body.lang=doc.language || 'en'; body.dir=doc.language==='he' ? 'rtl' : 'auto'; body.textContent=text;
+      body.lang=doc.language || 'en'; body.dir=['ar','he'].includes(doc.language) ? 'rtl' : 'auto'; body.textContent=text;
     }
   } catch {
     if (version!==drawId) return;
@@ -775,9 +786,12 @@ async function init() {
         subjectCounts.set(id,(subjectCounts.get(id) || 0)+1);
       }
       const aliases = doc.country === 'US' ? noticeCitationAliases(doc.citation) : [];
+      if (doc.country === 'AE') aliases.push('UAE');
+      if (doc.country === 'SA') aliases.push('KSA');
+      if (doc.country === 'VN') aliases.push('Viet Nam');
       const memo = /^AM-(\d{4})-(\d{3})$/i.exec(doc.citation);
       if (memo) aliases.push('IRS GLAMs','AM ' + memo[1] + '-' + memo[2], 'GLAM ' + memo[1] + '-' + memo[2]);
-      doc.lookup=[doc.title,doc.citation,doc.summary,doc.excerpt,doc.publisher,doc.type,countryName(doc.country),doc.englishGuideTitle || '',doc.englishReadingGuide || '',...(doc.indexTerms || []),...(doc.readingIndex || []).map(item=>item.topic),...(doc.topics || []),...topicTerms,...aliases].map(fold);
+      doc.lookup=[doc.title,doc.citation,doc.summary,doc.excerpt,doc.publisher,doc.type,countryName(doc.country),doc.englishSearchTitle || '',doc.englishGuideTitle || '',doc.englishReadingGuide || '',...(doc.indexTerms || []),...(doc.readingIndex || []).map(item=>item.topic),...(doc.topics || []),...topicTerms,...aliases].map(fold);
     }
     byId=new Map(records.map(r=>[r.id,r]));
     configureFilters(); render();

@@ -29,7 +29,7 @@ button:disabled{cursor:default;opacity:.45}
 .hero-copy{position:relative;max-width:42rem;z-index:1}
 .hero h1{font-family:var(--serif);font-weight:400;font-size:clamp(2.7rem,4.6vw,4.25rem);letter-spacing:-.054em;line-height:1.07;margin:0}
 .hero p{margin:.85rem 0 1.55rem;font-size:1.03rem;line-height:1.5;color:#ccded9}
-.map-art{position:absolute;z-index:-1;pointer-events:none;top:-7%;bottom:-11%;right:-3%;width:52%;background:url("./assets/coverage-map.svg?v=1") center center/contain no-repeat;opacity:.97;mask-image:linear-gradient(90deg,transparent,#000 13%,#000 98%,transparent)}
+.map-art{position:absolute;z-index:-1;pointer-events:none;top:-7%;bottom:-11%;right:-3%;width:52%;background:url("./assets/coverage-map.svg?v=2") center center/contain no-repeat;opacity:.97;mask-image:linear-gradient(90deg,transparent,#000 13%,#000 98%,transparent)}
 .search-box{display:flex;align-items:center;gap:.7rem;padding:.4rem .4rem .4rem 1.05rem;background:white;border:1px solid #f1f5ef;border-radius:7px;max-width:35.5rem;box-shadow:0 4px 16px #001c2033}
 .search-box:focus-within{outline:3px solid #81d6bd;outline-offset:3px}
 .collection-links{display:flex;flex-wrap:wrap;gap:.5rem 1.35rem;margin-top:1rem}
