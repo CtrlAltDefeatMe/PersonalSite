@@ -522,6 +522,7 @@ function renderEmbeddedSource(doc, section) {
 
 function printedPages(doc) {
   const url = new URL(doc.printedOriginal, document.baseURI);
+  if (doc.type === 'Revenue procedure') url.search = indexURL.search;
   const details = node('details','printed-pages');
   const label = doc.officialAnnex ? 'Official form (PDF)' : 'Original printed pages (PDF)';
   details.append(node('summary','',label));
