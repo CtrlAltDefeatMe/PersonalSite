@@ -1,7 +1,7 @@
 'use strict';
 
 const countries = {AE:'United Arab Emirates', CL:'Chile', CO:'Colombia', GR:'Greece', HK:'Hong Kong', KE:'Kenya', MY:'Malaysia', SA:'Saudi Arabia', VN:'Vietnam', AR:'Argentina', AT:'Austria', BE:'Belgium', ID:'Indonesia', KR:'South Korea', LU:'Luxembourg', PT:'Portugal', SE:'Sweden', TR:'Turkey', TW:'Taiwan', UA:'Ukraine', AU:'Australia', BR:'Brazil', CA:'Canada', CN:'China', DK:'Denmark', FR:'France', DE:'Germany', IE:'Ireland', IL:'Israel', IT:'Italy', JP:'Japan', MX:'Mexico', NL:'Netherlands', NZ:'New Zealand', PL:'Poland', SG:'Singapore', ZA:'South Africa', ES:'Spain', CH:'Switzerland', TH:'Thailand', GB:'United Kingdom', US:'United States'};
-const groups = {Statute:'Statutes', Regulation:'Regulations', Notice:'Notices', Guidance:'Guidance', 'Revenue procedure':'IRS revenue procedures', Treaty:'Treaties'};
+const groups = {Statute:'Statutes', Regulation:'Regulations', Notice:'Notices', Guidance:'Guidance', 'Revenue procedure':'IRS revenue procedures', 'Revenue ruling':'IRS revenue rulings', Treaty:'Treaties'};
 const languages = {ar:'Arabic', el:'Greek', ms:'Malay', vi:'Vietnamese', 'zh-hant':'Traditional Chinese', ko:'Korean', tr:'Turkish', id:'Indonesian', sv:'Swedish', uk:'Ukrainian', da:'Danish', de:'German', en:'English', es:'Spanish', fr:'French', he:'Hebrew', it:'Italian', ja:'Japanese', nl:'Dutch', pl:'Polish', pt:'Portuguese', th:'Thai', zh:'Chinese'};
 const perPage = 12;
 const indexURL = new URL('./data/index.json', document.baseURI);
@@ -128,6 +128,7 @@ function readState() {
   return {q:(params.get('q') || '').slice(0,350), country:/^(?:[A-Z]{2}|OECD)$/.test(params.get('country') || '') ? params.get('country') : '',
     type:Object.hasOwn(groups, params.get('type')) ? params.get('type') : '', sort:['title','country'].includes(sort) ? sort : 'recent',
     partner:params.get('type') === 'Treaty' && /^[A-Z]{2}$/.test(params.get('partner') || '') ? params.get('partner') : '',
+    series:params.get('type') === 'Revenue ruling' && ['substantive','rates'].includes(params.get('series')) ? params.get('series') : '',
     topic:params.get('topic') || '', view:params.get('view') === 'subjects' ? 'subjects' : '', find:(params.get('find') || '').slice(0,150),
     page:Math.max(1, parseInt(params.get('page'),10) || 1), doc:params.get('doc') || '',
     lang:params.has('doc') && ['en','original'].includes(params.get('lang')) ? params.get('lang') : ''};
@@ -135,7 +136,7 @@ function readState() {
 
 function urlFor(next) {
   const url = new URL(location.href);
-  for (const name of ['q','country','partner','type','topic','sort','page','doc','view','find','lang']) {
+  for (const name of ['q','country','partner','type','series','topic','sort','page','doc','view','find','lang']) {
     const value = name === 'lang' && !next.doc ? '' : next[name];
     if (!value || (name === 'sort' && value === 'recent') || (name === 'page' && value === 1)) url.searchParams.delete(name);
     else url.searchParams.set(name, value);
@@ -149,6 +150,7 @@ function navigate(change, {replace = false, focusResults = false, focusLanguage 
   const next = {...state, ...change};
   if (!next.doc) next.lang = '';
   if (next.type !== 'Treaty') next.partner = '';
+  if (next.type !== 'Revenue ruling') next.series = '';
   const url = urlFor(next);
   if (url.href !== location.href) {
     if (!replace) history.replaceState({...history.state, scrollY:window.scrollY}, '', location.href);
@@ -231,7 +233,8 @@ function badges(record) {
   const type = node('span','type-label');
   type.append(icon('doc'),record.type || record.group);
   row.append(country,type);
-  if (record.procedureStatus) row.append(node('span','procedure-status',record.procedureStatus));
+  const status = record.rulingStatus || record.procedureStatus;
+  if (status) row.append(node('span','procedure-status',status));
   return row;
 }
 
@@ -389,6 +392,8 @@ async function renderList(version, focusResults, restoredScroll) {
   $('type').value = state.type; $('sort').value = state.sort; $('topic').value = state.topic;
   $('partner-filter').hidden = state.type !== 'Treaty';
   $('partner').value = state.partner;
+  $('series-filter').hidden = state.type !== 'Revenue ruling';
+  $('series').value = state.series;
   for (const input of $('countries').querySelectorAll('input')) input.checked = state.country === input.value;
   $('reset').hidden = !(state.q || state.country || state.type || state.topic);
   const contents = $('collection-contents');
@@ -424,6 +429,7 @@ async function renderList(version, focusResults, restoredScroll) {
   const needles = terms(state.q), loaded = new Map(), translated = new Map(), englishHits = new Map();
   let failed = false;
   const candidates = records.filter(r=>(!state.country || documentCountries(r).includes(state.country)) &&
+    (!state.series || r.rulingSeries === state.series) &&
     (!state.partner || (r.treatyParties?.includes(state.partner) && state.partner !== state.country)) &&
     (!state.type || state.type === r.group || state.type === r.type || (state.type === 'Treaty' && r.treatyParties)));
   $('list').setAttribute('aria-busy','true');
@@ -522,7 +528,7 @@ function renderEmbeddedSource(doc, section) {
 
 function printedPages(doc) {
   const url = new URL(doc.printedOriginal, document.baseURI);
-  if (doc.type === 'Revenue procedure') url.search = indexURL.search;
+  if (['Revenue procedure','Revenue ruling'].includes(doc.type)) url.search = indexURL.search;
   const details = node('details','printed-pages');
   const label = doc.officialAnnex ? 'Official form (PDF)' : 'Original printed pages (PDF)';
   details.append(node('summary','',label));
@@ -624,10 +630,11 @@ async function renderReader(version, shouldFocus, focusLanguage) {
   if (doc.citation && (english || doc.citation!==doc.title)) head.append(node('p','reader-citation',doc.citation));
   if (doc.authorityNote) head.append(node('p','reader-citation',doc.authorityNote));
   if (doc.bulletinCitation) head.append(node('p','reader-citation',doc.bulletinCitation));
-  if (doc.procedureHistory?.length) {
+  const historyEntries = doc.rulingHistory || doc.procedureHistory;
+  if (historyEntries?.length) {
     const links = node('nav','article-hits');
-    links.setAttribute('aria-label','Procedure history');
-    for (const entry of doc.procedureHistory) {
+    links.setAttribute('aria-label',doc.rulingHistory ? 'Ruling history' : 'Procedure history');
+    for (const entry of historyEntries) {
       const target = records.find(r=>r.country === 'US' && r.citation === entry.citation);
       const label = entry.action + ' ' + entry.citation;
       links.append(target ? linkTo(label,{...state,doc:target.id,lang:''}) : officialLink(entry.url,label));
@@ -748,7 +755,7 @@ async function renderReader(version, shouldFocus, focusLanguage) {
   const dl=node('dl');
   const details=[['Publisher',doc.publisher],['Source language',languages[doc.language] || doc.language],
     ['Published',doc.published],['Revision published',doc.revisionPublished],['Dated',doc.dated],
-    ['Effective',doc.effective],['Applies from',doc.appliesFrom],['In force through',doc.validThrough],
+    ['Rate month',doc.rateMonth],['Effective',doc.effective],['Applies from',doc.appliesFrom],['In force through',doc.validThrough],
     ['Text as of',doc.asOf],['First indexed',doc.firstSeen]];
   if (doc.pdfPageStart) details.splice(2,0,['PDF pages',doc.pdfPageStart === doc.pdfPageEnd
     ? String(doc.pdfPageStart) : doc.pdfPageStart + '–' + doc.pdfPageEnd]);
@@ -776,7 +783,9 @@ async function renderReader(version, shouldFocus, focusLanguage) {
       if (version!==drawId) return;
       const text=shard.texts[doc.id];
       if(typeof text!=='string' || !text.trim()) throw new Error('Missing source text');
-      body.lang=doc.language || 'en'; body.dir=['ar','he'].includes(doc.language) ? 'rtl' : 'auto'; body.textContent=text;
+      body.lang=doc.language || 'en'; body.dir=['ar','he'].includes(doc.language) ? 'rtl' : 'auto';
+      if (doc.rateMonth) body.classList.add('rate-text');
+      body.textContent=text;
     }
   } catch {
     if (version!==drawId) return;
@@ -819,12 +828,13 @@ $('query').addEventListener('input',()=>{
 });
 $('sort').addEventListener('change',()=>navigate({sort:$('sort').value,q:$('query').value.trim(),page:1}));
 $('type').addEventListener('change',()=>navigate({type:$('type').value,q:$('query').value.trim(),page:1}));
+$('series').addEventListener('change',()=>navigate({series:$('series').value,q:$('query').value.trim(),page:1}));
 $('partner').addEventListener('change',()=>navigate({partner:$('partner').value,q:$('query').value.trim(),page:1}));
 $('topic').addEventListener('change',()=>navigate({topic:$('topic').value,q:$('query').value.trim(),page:1}));
 $('find-subject').addEventListener('input',()=>navigate({find:$('find-subject').value},{replace:true}));
 $('reset').addEventListener('click',resetFilters);
 function updateFilterToggle() {
-  const count = [state.country,state.partner,state.type,state.topic].filter(Boolean).length;
+  const count = [state.country,state.partner,state.type,state.series,state.topic].filter(Boolean).length;
   const opened = $('filter-body').classList.contains('is-open');
   $('filter-toggle').firstChild.textContent = opened?'Hide filters ':count?'Show filters (' + count + ') ':'Show filters ';
 }
@@ -860,6 +870,7 @@ async function init() {
       if (doc.country === 'VN') aliases.push('Viet Nam');
       const memo = /^AM-(\d{4})-(\d{3})$/i.exec(doc.citation);
       if (memo) aliases.push('IRS GLAMs','AM ' + memo[1] + '-' + memo[2], 'GLAM ' + memo[1] + '-' + memo[2]);
+      if (doc.type === 'Revenue ruling') aliases.push(doc.citation.replace('Rev. Rul.', 'Revenue Ruling'),doc.citation.replace('Rev. Rul.', 'Rev Rul'),doc.rulingStatus || '',doc.bulletinCitation || '',doc.rateMonth || '');
       if (doc.type === 'Revenue procedure') aliases.push(doc.citation.replace('Rev. Proc.', 'Revenue Procedure'),doc.procedureStatus || '',doc.bulletinCitation || '');
       doc.lookup=[doc.title,doc.citation,doc.summary,doc.excerpt,doc.publisher,doc.type,countryName(doc.country),doc.englishSearchTitle || '',doc.englishGuideTitle || '',doc.englishReadingGuide || '',...(doc.indexTerms || []),...(doc.readingIndex || []).map(item=>item.topic),...(doc.topics || []),...topicTerms,...aliases].map(fold);
     }

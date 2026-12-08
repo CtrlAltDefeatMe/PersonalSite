@@ -127,6 +127,7 @@ mark{background:#f6dfa2;color:inherit;border-radius:2px}
 .reader-summary p,.official-body{font-size:1rem;line-height:1.7;overflow-wrap:anywhere}
 .reader-summary p{margin:0;color:#344f47}
 .official-body{color:#314347;white-space:pre-wrap;tab-size:4}
+.official-body.rate-text{font: .9rem/1.55 ui-monospace,monospace;white-space:pre;overflow-x:auto;overflow-wrap:normal;max-width:100%}
 .translation-credit{margin:-.25rem 0 1rem;color:var(--muted);font-size:.89rem}
 .publisher-frame-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem .8rem;padding:.65rem .9rem;background:#f0f5f1;border:1px solid #cad8cf;border-radius:.4rem .4rem 0 0;color:#496058;font-size:.86rem}
 .publisher-frame-bar a{display:inline-flex;align-items:center;gap:.3rem;color:var(--teal);font-weight:650;text-underline-offset:.16em}
