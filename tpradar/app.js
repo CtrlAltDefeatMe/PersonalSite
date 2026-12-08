@@ -42,12 +42,18 @@ function action(label, handler, style = 'text-btn') {
 }
 
 function dateLabel(value) {
+  if (/^\d{4}$/.test(value)) return value;
+  if (/^\d{4}-\d{2}$/.test(value)) {
+    const month = new Date(value + '-01T00:00:00Z');
+    return new Intl.DateTimeFormat('en',{month:'long',year:'numeric',timeZone:'UTC'}).format(month);
+  }
   const date = new Date(value + 'T00:00:00Z');
   return Number.isNaN(date.valueOf()) ? value : dateFormat.format(date);
 }
 
 function countryName(code) {
   if (code === 'OECD') return 'OECD';
+  if (code === 'UN') return 'United Nations';
   if (countries[code]) return countries[code];
   try { return new Intl.DisplayNames(['en'], {type:'region'}).of(code) || code; }
   catch { return code; }
@@ -233,7 +239,7 @@ function configureFilters() {
     const count = code ? records.filter(doc=>doc.country===code).length : records.length;
     const countLabel = node('span','count',String(count));
     countLabel.setAttribute('aria-hidden','true');
-    const badge = code && code !== 'OECD' ? node('span','code',code) : icon('globe');
+    const badge = code && !['OECD','UN'].includes(code) ? node('span','code',code) : icon('globe');
     badge.setAttribute('aria-hidden','true');
     label.append(input,badge,node('span','',name),countLabel);
     $('countries').append(label);
@@ -279,6 +285,7 @@ function resultSnippet(record, needles, shard, english) {
   const summary = record.summary || record.excerpt || '';
   if (!needles.length) return summary.slice(0,420);
   const sources = english ? [english.text] : [summary];
+  if (record.englishReadingGuide) sources.push(record.englishReadingGuide);
   if (!english && shard && record.readable && shard.texts[record.id]) sources.push(shard.texts[record.id]);
   for (const source of sources) {
     // Use the same whitespace normalization as search, including line-wrapped phrases.
@@ -346,10 +353,30 @@ async function renderList(version, focusResults, restoredScroll) {
   $('reset').hidden = !(state.q || state.country || state.type || state.topic);
   const contents = $('collection-contents');
   contents.replaceChildren();
-  if (state.country === 'OECD' && !state.q && !state.topic && !state.type) {
-    for (const [edition, label] of [['tpg-2022','2022 Guidelines contents'], ['amount-b-2025','Amount B report contents']]) {
+  const editions = {
+    OECD: [['tpg-2022','2022 Guidelines contents'], ['amount-b-2025','Amount B report contents']],
+    UN: [['un-manual-2021','2021 Manual contents'], ['un-manual-2017','2017 Manual contents'], ['un-manual-2013','2013 Manual contents']]
+  };
+  if (editions[state.country] && !state.q && !state.topic && !state.type) {
+    for (const [edition, label] of editions[state.country]) {
       const overview = records.find(r=>r.edition === edition && r.editionOrder === 0);
       if (overview) contents.append(linkTo(label, {...state,doc:overview.id}, 'back-link'));
+    }
+    if (state.country === 'UN') {
+      const guides = records.filter(r=>r.country === 'UN' && r.type === 'UN Tax Committee guide')
+        .sort((a,b)=>a.title.localeCompare(b.title));
+      if (guides.length) {
+        const menu = node('details','edition-contents guide-menu');
+        menu.append(node('summary','','Tax Committee guides'));
+        const list = node('ul','');
+        for (const guide of guides) {
+          const item = node('li','');
+          item.append(linkTo(guide.title,{...state,doc:guide.id}));
+          list.append(item);
+        }
+        menu.append(list);
+        contents.append(menu);
+      }
     }
   }
   contents.hidden = !contents.childElementCount;
@@ -542,6 +569,13 @@ async function renderReader(version, shouldFocus, focusLanguage) {
     const summary=node('section','reader-summary');
     summary.append(node('h2','','English summary'),node('p','',doc.summary)); main.append(summary);
   }
+  if (doc.englishReadingGuide) {
+    const guide = node('section','reader-summary');
+    guide.lang = 'en';
+    guide.append(node('h2','','English reading guide'),node('h3','',doc.englishGuideTitle));
+    for (const paragraph of doc.englishReadingGuide.split(/\n\s*\n/)) guide.append(node('p','',paragraph));
+    main.append(guide);
+  }
   const textSection=node('section'), body=node('div','official-body');
   textSection.append(node('h2','',english ? 'English translation' : doc.readerHeading || 'Source text'));
   if (english) {
@@ -556,6 +590,24 @@ async function renderReader(version, shouldFocus, focusLanguage) {
     body.setAttribute('aria-busy','true');
     body.textContent = english ? 'Loading English translation…' : 'Loading source text…';
     textSection.append(body);
+  } else if (doc.country === 'UN' && doc.publisherPDF) {
+    textSection.firstChild.textContent = doc.language === 'es' ? 'Read the Spanish original' : 'Read the publication';
+    const primary = doc.verifiedCopy || doc.publisherPDF;
+    textSection.append(officialLink(primary,doc.verifiedCopy ? 'Read a verified copy of the publisher PDF' : 'Read the publisher PDF'));
+    if (doc.readingIndex?.length) {
+      const contents = node('details','edition-contents');
+      contents.append(node('summary','','Find a section in the PDF'));
+      const list = node('ul','');
+      for (const item of doc.readingIndex) {
+        const pageURL = new URL(primary);
+        pageURL.hash = 'page=' + item.page;
+        const entry = node('li','');
+        entry.append(officialLink(pageURL.href,item.topic + ' · PDF p. ' + item.page));
+        list.append(entry);
+      }
+      contents.append(list);
+      textSection.append(contents);
+    }
   } else if (doc.referenceAccess) {
     textSection.firstChild.textContent = 'Where to read this publication';
     textSection.append(node('p','',doc.referenceAccess));
@@ -586,7 +638,7 @@ async function renderReader(version, shouldFocus, focusLanguage) {
     if (inline) textSection.insertBefore(pages,body); else textSection.append(pages);
   }
   main.append(textSection);
-  if ((inline || doc.sourceEmbed) && (doc.attribution || doc.licenseUrl)) {
+  if ((inline || doc.sourceEmbed || doc.country === 'UN') && (doc.attribution || doc.licenseUrl)) {
     const credits=node('p','source-attribution',doc.attribution || '');
     if (doc.licenseUrl) credits.append(' ',officialLink(doc.licenseUrl,'Source terms'));
     main.append(credits);
@@ -621,7 +673,9 @@ async function renderReader(version, shouldFocus, focusLanguage) {
     ['Published',doc.published],['Revision published',doc.revisionPublished],['Dated',doc.dated],
     ['Effective',doc.effective],['Applies from',doc.appliesFrom],['In force through',doc.validThrough],
     ['Text as of',doc.asOf],['First indexed',doc.firstSeen]];
-  for (const [key,val] of details) if(val) dl.append(node('dt','',key),node('dd','',/^\d{4}-\d{2}-\d{2}$/.test(val)?dateLabel(val):val));
+  if (doc.pdfPageStart) details.splice(2,0,['PDF pages',doc.pdfPageStart === doc.pdfPageEnd
+    ? String(doc.pdfPageStart) : doc.pdfPageStart + '–' + doc.pdfPageEnd]);
+  for (const [key,val] of details) if(val) dl.append(node('dt','',key),node('dd','',/^\d{4}(?:-\d{2}){0,2}$/.test(val)?dateLabel(val):val));
   side.append(dl); layout.append(main,side); reader.append(head,layout);
   if (focusLanguage) head.querySelector('.language-switch [aria-current]')?.focus({preventScroll:true});
   else {
@@ -723,7 +777,7 @@ async function init() {
       const aliases = doc.country === 'US' ? noticeCitationAliases(doc.citation) : [];
       const memo = /^AM-(\d{4})-(\d{3})$/i.exec(doc.citation);
       if (memo) aliases.push('IRS GLAMs','AM ' + memo[1] + '-' + memo[2], 'GLAM ' + memo[1] + '-' + memo[2]);
-      doc.lookup=[doc.title,doc.citation,doc.summary,doc.excerpt,doc.publisher,doc.type,countryName(doc.country),...(doc.readingIndex || []).map(item=>item.topic),...(doc.topics || []),...topicTerms,...aliases].map(fold);
+      doc.lookup=[doc.title,doc.citation,doc.summary,doc.excerpt,doc.publisher,doc.type,countryName(doc.country),doc.englishGuideTitle || '',doc.englishReadingGuide || '',...(doc.indexTerms || []),...(doc.readingIndex || []).map(item=>item.topic),...(doc.topics || []),...topicTerms,...aliases].map(fold);
     }
     byId=new Map(records.map(r=>[r.id,r]));
     configureFilters(); render();
