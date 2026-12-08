@@ -1,7 +1,7 @@
 'use strict';
 
 const countries = {AE:'United Arab Emirates', CL:'Chile', CO:'Colombia', GR:'Greece', HK:'Hong Kong', KE:'Kenya', MY:'Malaysia', SA:'Saudi Arabia', VN:'Vietnam', AR:'Argentina', AT:'Austria', BE:'Belgium', ID:'Indonesia', KR:'South Korea', LU:'Luxembourg', PT:'Portugal', SE:'Sweden', TR:'Turkey', TW:'Taiwan', UA:'Ukraine', AU:'Australia', BR:'Brazil', CA:'Canada', CN:'China', DK:'Denmark', FR:'France', DE:'Germany', IE:'Ireland', IL:'Israel', IT:'Italy', JP:'Japan', MX:'Mexico', NL:'Netherlands', NZ:'New Zealand', PL:'Poland', SG:'Singapore', ZA:'South Africa', ES:'Spain', CH:'Switzerland', TH:'Thailand', GB:'United Kingdom', US:'United States'};
-const groups = {Statute:'Statutes', Regulation:'Regulations', Notice:'Notices', 'IRS notice':'IRS notices', Guidance:'Guidance', 'Revenue procedure':'IRS revenue procedures', 'Revenue ruling':'IRS revenue rulings', Treaty:'Treaties'};
+const groups = {Statute:'Statutes', Regulation:'Regulations', Notice:'Notices', 'IRS notice':'IRS notices', Announcement:'IRS announcements', Guidance:'Guidance', 'Revenue procedure':'IRS revenue procedures', 'Revenue ruling':'IRS revenue rulings', Treaty:'Treaties'};
 const languages = {ar:'Arabic', el:'Greek', ms:'Malay', vi:'Vietnamese', 'zh-hant':'Traditional Chinese', ko:'Korean', tr:'Turkish', id:'Indonesian', sv:'Swedish', uk:'Ukrainian', da:'Danish', de:'German', en:'English', es:'Spanish', fr:'French', he:'Hebrew', it:'Italian', ja:'Japanese', nl:'Dutch', pl:'Polish', pt:'Portuguese', th:'Thai', zh:'Chinese'};
 const perPage = 12;
 const indexURL = new URL('./data/index.json', document.baseURI);
@@ -75,13 +75,13 @@ function terms(query) {
     .map(match => fold(match[1] || match[2])).filter(Boolean);
 }
 
-function noticeCitationAliases(citation) {
-  const match = /^Notice (\d{2}|\d{4})-(\d+)$/i.exec(citation);
+function irsCitationAliases(citation) {
+  const match = /^(Notice|Announcement) (\d{2}|\d{4})-(\d+)$/i.exec(citation);
   if (!match) return [];
-  const year = match[1].length === 2 ? '19' + match[1] : match[1];
-  const number = String(Number(match[2]));
+  const year = match[2].length === 2 ? '19' + match[2] : match[2];
+  const number = String(Number(match[3]));
   const years = year.startsWith('19') ? [year.slice(2), year] : [year];
-  return years.flatMap(y => [number, number.padStart(2, '0')].map(n => 'IRS Notice ' + y + '-' + n));
+  return years.flatMap(y => [number, number.padStart(2, '0')].map(n => 'IRS ' + match[1] + ' ' + y + '-' + n));
 }
 
 // A displayed character can span several search characters, e.g. "…" folds to "...".
@@ -233,7 +233,7 @@ function badges(record) {
   const type = node('span','type-label');
   type.append(icon('doc'),record.type || record.group);
   row.append(country,type);
-  const status = record.noticeStatus || record.rulingStatus || record.procedureStatus;
+  const status = record.announcementStatus || record.noticeStatus || record.rulingStatus || record.procedureStatus;
   if (status) row.append(node('span','procedure-status',status));
   return row;
 }
@@ -529,7 +529,7 @@ function renderEmbeddedSource(doc, section) {
 
 function printedPages(doc) {
   const url = new URL(doc.printedOriginal, document.baseURI);
-  if (doc.irsNotice || ['Revenue procedure','Revenue ruling'].includes(doc.type)) url.search = indexURL.search;
+  if (doc.irsNotice || ['Announcement','Revenue procedure','Revenue ruling'].includes(doc.type)) url.search = indexURL.search;
   const details = node('details','printed-pages');
   const label = doc.officialAnnex ? 'Official form (PDF)' : 'Original printed pages (PDF)';
   details.append(node('summary','',label));
@@ -631,10 +631,10 @@ async function renderReader(version, shouldFocus, focusLanguage) {
   if (doc.citation && (english || doc.citation!==doc.title)) head.append(node('p','reader-citation',doc.citation));
   if (doc.authorityNote) head.append(node('p','reader-citation',doc.authorityNote));
   if (doc.bulletinCitation) head.append(node('p','reader-citation',doc.bulletinCitation));
-  const historyEntries = doc.noticeHistory || doc.rulingHistory || doc.procedureHistory;
+  const historyEntries = doc.announcementHistory || doc.noticeHistory || doc.rulingHistory || doc.procedureHistory;
   if (historyEntries?.length) {
     const links = node('nav','article-hits');
-    links.setAttribute('aria-label',doc.irsNotice ? 'Notice history' : doc.rulingHistory ? 'Ruling history' : 'Procedure history');
+    links.setAttribute('aria-label',doc.type === 'Announcement' ? 'Announcement history' : doc.irsNotice ? 'Notice history' : doc.rulingHistory ? 'Ruling history' : 'Procedure history');
     for (const entry of historyEntries) {
       const target = records.find(r=>r.country === 'US' && r.citation === entry.citation);
       const label = entry.action + ' ' + entry.citation;
@@ -863,7 +863,7 @@ async function init() {
         topicTerms.push(label,...aliases);
         subjectCounts.set(id,(subjectCounts.get(id) || 0)+1);
       }
-      const aliases = doc.country === 'US' ? noticeCitationAliases(doc.citation) : [];
+      const aliases = doc.country === 'US' ? irsCitationAliases(doc.citation) : [];
       if (doc.treatyParties) aliases.push('bilateral tax treaty','double taxation agreement','DTA',
         ...doc.treatyParties, ...doc.treatyParties.map(countryName));
       if (doc.country === 'AE') aliases.push('UAE');
@@ -874,6 +874,7 @@ async function init() {
       if (doc.type === 'Revenue ruling') aliases.push(doc.citation.replace('Rev. Rul.', 'Revenue Ruling'),doc.citation.replace('Rev. Rul.', 'Rev Rul'),doc.rulingStatus || '',doc.bulletinCitation || '',doc.rateMonth || '');
       if (doc.type === 'Revenue procedure') aliases.push(doc.citation.replace('Rev. Proc.', 'Revenue Procedure'),doc.procedureStatus || '',doc.bulletinCitation || '');
       if (doc.irsNotice) aliases.push('IRS ' + doc.citation, doc.noticeStatus || '', doc.bulletinCitation || '');
+      if (doc.type === 'Announcement') aliases.push(doc.announcementStatus || '', doc.bulletinCitation || '', doc.reportPeriod || '');
       doc.lookup=[doc.title,doc.citation,doc.summary,doc.excerpt,doc.publisher,doc.type,countryName(doc.country),doc.englishSearchTitle || '',doc.englishGuideTitle || '',doc.englishReadingGuide || '',...(doc.indexTerms || []),...(doc.readingIndex || []).map(item=>item.topic),...(doc.topics || []),...topicTerms,...aliases].map(fold);
     }
     byId=new Map(records.map(r=>[r.id,r]));
