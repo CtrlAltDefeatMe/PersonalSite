@@ -82,6 +82,7 @@ button:disabled{cursor:default;opacity:.45}
 .country-tag{display:inline-flex;align-items:center;background:#e8f2ec;color:#285f50;border:1px solid #d4e5d9;border-radius:4px;padding:.16rem .5rem;font-size:.76rem;font-weight:650;line-height:1.2}
 .result-meta time{margin-left:auto;color:#65746e;font-size:.77rem}
 .type-label{display:inline-flex;align-items:center;gap:.27rem}
+.procedure-status{font-size:.76rem;font-weight:650;line-height:1.3;border:1px solid #ddc9aa;border-radius:4px;padding:.15rem .45rem;background:#faf3e7;color:#65451d}
 .type-label .icon{width:.9rem;height:.9rem}
 .result-link{display:block;width:fit-content;text-decoration:none;color:var(--ink);font-family:var(--serif);line-height:1.2;font-size:clamp(1.25rem,1.6vw,1.53rem);font-weight:550;letter-spacing:-.028em;overflow-wrap:anywhere}
 .result-link:after{content:"";position:absolute;inset:0}

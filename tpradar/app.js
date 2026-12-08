@@ -1,7 +1,7 @@
 'use strict';
 
 const countries = {AE:'United Arab Emirates', CL:'Chile', CO:'Colombia', GR:'Greece', HK:'Hong Kong', KE:'Kenya', MY:'Malaysia', SA:'Saudi Arabia', VN:'Vietnam', AR:'Argentina', AT:'Austria', BE:'Belgium', ID:'Indonesia', KR:'South Korea', LU:'Luxembourg', PT:'Portugal', SE:'Sweden', TR:'Turkey', TW:'Taiwan', UA:'Ukraine', AU:'Australia', BR:'Brazil', CA:'Canada', CN:'China', DK:'Denmark', FR:'France', DE:'Germany', IE:'Ireland', IL:'Israel', IT:'Italy', JP:'Japan', MX:'Mexico', NL:'Netherlands', NZ:'New Zealand', PL:'Poland', SG:'Singapore', ZA:'South Africa', ES:'Spain', CH:'Switzerland', TH:'Thailand', GB:'United Kingdom', US:'United States'};
-const groups = {Statute:'Statutes', Regulation:'Regulations', Notice:'Notices', Guidance:'Guidance', Treaty:'Treaties'};
+const groups = {Statute:'Statutes', Regulation:'Regulations', Notice:'Notices', Guidance:'Guidance', 'Revenue procedure':'IRS revenue procedures', Treaty:'Treaties'};
 const languages = {ar:'Arabic', el:'Greek', ms:'Malay', vi:'Vietnamese', 'zh-hant':'Traditional Chinese', ko:'Korean', tr:'Turkish', id:'Indonesian', sv:'Swedish', uk:'Ukrainian', da:'Danish', de:'German', en:'English', es:'Spanish', fr:'French', he:'Hebrew', it:'Italian', ja:'Japanese', nl:'Dutch', pl:'Polish', pt:'Portuguese', th:'Thai', zh:'Chinese'};
 const perPage = 12;
 const indexURL = new URL('./data/index.json', document.baseURI);
@@ -231,6 +231,7 @@ function badges(record) {
   const type = node('span','type-label');
   type.append(icon('doc'),record.type || record.group);
   row.append(country,type);
+  if (record.procedureStatus) row.append(node('span','procedure-status',record.procedureStatus));
   return row;
 }
 
@@ -424,7 +425,7 @@ async function renderList(version, focusResults, restoredScroll) {
   let failed = false;
   const candidates = records.filter(r=>(!state.country || documentCountries(r).includes(state.country)) &&
     (!state.partner || (r.treatyParties?.includes(state.partner) && state.partner !== state.country)) &&
-    (!state.type || state.type === r.group || (state.type === 'Treaty' && r.treatyParties)));
+    (!state.type || state.type === r.group || state.type === r.type || (state.type === 'Treaty' && r.treatyParties)));
   $('list').setAttribute('aria-busy','true');
   $('search-message').replaceChildren();
   if (needles.length) {
@@ -621,6 +622,18 @@ async function renderReader(version, shouldFocus, focusLanguage) {
   }
   if (doc.citation && (english || doc.citation!==doc.title)) head.append(node('p','reader-citation',doc.citation));
   if (doc.authorityNote) head.append(node('p','reader-citation',doc.authorityNote));
+  if (doc.bulletinCitation) head.append(node('p','reader-citation',doc.bulletinCitation));
+  if (doc.procedureHistory?.length) {
+    const links = node('nav','article-hits');
+    links.setAttribute('aria-label','Procedure history');
+    for (const entry of doc.procedureHistory) {
+      const target = records.find(r=>r.country === 'US' && r.citation === entry.citation);
+      const label = entry.action + ' ' + entry.citation;
+      links.append(target ? linkTo(label,{...state,doc:target.id,lang:''}) : officialLink(entry.url,label));
+    }
+    head.append(links);
+  }
+  if (doc.transcribed) head.append(node('p','reader-citation','Searchable transcription. The original printed pages are available below to check wording and figures.'));
   if (doc.subjects.length) head.append(topicLinks(doc));
   const layout=node('div','reader-layout'), main=node('div','reader-body'), side=node('aside','reader-tools');
   if (doc.edition) main.append(editionContents(doc));
@@ -846,6 +859,7 @@ async function init() {
       if (doc.country === 'VN') aliases.push('Viet Nam');
       const memo = /^AM-(\d{4})-(\d{3})$/i.exec(doc.citation);
       if (memo) aliases.push('IRS GLAMs','AM ' + memo[1] + '-' + memo[2], 'GLAM ' + memo[1] + '-' + memo[2]);
+      if (doc.type === 'Revenue procedure') aliases.push(doc.citation.replace('Rev. Proc.', 'Revenue Procedure'),doc.procedureStatus || '',doc.bulletinCitation || '');
       doc.lookup=[doc.title,doc.citation,doc.summary,doc.excerpt,doc.publisher,doc.type,countryName(doc.country),doc.englishSearchTitle || '',doc.englishGuideTitle || '',doc.englishReadingGuide || '',...(doc.indexTerms || []),...(doc.readingIndex || []).map(item=>item.topic),...(doc.topics || []),...topicTerms,...aliases].map(fold);
     }
     byId=new Map(records.map(r=>[r.id,r]));
