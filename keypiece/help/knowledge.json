@@ -8,7 +8,7 @@
   {
     "question": "How can I try KeyPiece?",
     "keywords": "demo trial sample browser download cost pricing evaluate install license access invitation login sign in code",
-    "answer": "Open the web demo to explore the fictional Alpenrose group, import a sample structure or start with a blank one. For the full desktop app and its financial tools, request a demo from Thomas Herr. The web demo is by invitation: ask for access by email, and once your address is added you sign in with a one-time code.",
+    "answer": "Open the web demo to explore the fictional Alpenrose group, import a sample structure or start with a blank one. The web demo also runs the financial extension on the sample group. For the desktop app, which also loads figures from SAP or Oracle extracts, request a demo from Thomas Herr. The web demo is by invitation: ask for access by email, and once your address is added you sign in with a one-time code.",
     "section": "close-h"
   },
   {
@@ -98,7 +98,7 @@
   {
     "question": "What can I do in the web demo?",
     "keywords": "public browser demo features limitations desktop version availability no financial access invitation login sign in code",
-    "answer": "The web demo lets you explore the Alpenrose sample, the ownership chart and dated structural changes. Use the desktop app for financials, intercompany financial results and the Tax view.",
+    "answer": "The web demo lets you explore the Alpenrose sample: the Globe, the ownership chart and dated structural changes, financials, intercompany testing, the Tax view with Pillar Two, CbC and U.S. international, treasury and valuation. Loading figures from SAP or Oracle extracts is in the desktop app only.",
     "section": "close-h"
   },
   {
