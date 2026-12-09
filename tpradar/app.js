@@ -11,6 +11,8 @@ const dateFormat = new Intl.DateTimeFormat('en', {day:'numeric', month:'short', 
 const collator = new Intl.Collator('en', {numeric:true, sensitivity:'base'});
 const shards = new Map();
 const translations = new Map();
+const originals = new Map();
+const searchFiles = new Map();
 let localPDF = '';
 const subjects = new Map();
 const subjectCounts = new Map();
@@ -63,12 +65,7 @@ function documentCountries(doc) {
   return doc.treatyParties || [doc.country];
 }
 
-function fold(value) {
-  // Ignore Latin accents while preserving distinctions such as Japanese カ/ガ.
-  return (value || '').normalize('NFKD').replace(/(\p{Script=Latin})\p{M}+/gu, '$1').normalize('NFC').toLowerCase()
-    .replace(/ß/g, 'ss').replace(/œ/g, 'oe').replace(/[’‘]/g, "'")
-    .replace(/[‐‑‒–—]/g, '-').replace(/\s+/g, ' ').trim();
-}
+const {fold} = searchIndex;
 
 function terms(query) {
   return [...query.matchAll(/"([^"]+)"|([^\s"]+)/g)]
@@ -191,6 +188,21 @@ function loadCountry(country, english = false) {
   return shards.get(path);
 }
 
+function loadVersioned(files, path) {
+  if (!files.has(path)) {
+    files.set(path, loadJSON(new URL(path, indexURL)).catch(error => {
+      files.delete(path);
+      throw error;
+    }));
+  }
+  return files.get(path);
+}
+
+async function loadOriginal(doc) {
+  if (doc.sourceText) return loadVersioned(originals, doc.sourceText);
+  return (await loadCountry(doc.country))?.texts[doc.id];
+}
+
 function loadTranslation(doc) {
   const asset = new URL(doc.translation, indexURL);
   if (asset.origin !== indexURL.origin || !asset.pathname.startsWith(new URL('.', indexURL).pathname)) {
@@ -216,6 +228,74 @@ function searchable(record, shard) {
     shard.folded.set(record.id, fields.map(fold));
   }
   return shard.folded.get(record.id);
+}
+
+async function limitedMap(items, task) {
+  let next = 0;
+  await Promise.all(Array.from({length:Math.min(8,items.length)}, async () => {
+    while (next < items.length) await task(items[next++]);
+  }));
+}
+
+function recordMatch(record, needles, inOriginal, inEnglish) {
+  if (!needles.every((term, i) => inOriginal[i] || inEnglish[i] || record.lookup.some(field => field.includes(term)))) {
+    return null;
+  }
+  return {record, english:inEnglish.some((hit, i) => hit && !inOriginal[i])};
+}
+
+async function searchDocuments(candidates, needles, attempt, version) {
+  const countries = [...new Set(candidates.map(record => record.country))];
+  const indexes = new Map();
+  await Promise.all(countries.map(async country => {
+    const path = catalog.searchIndexes?.[country];
+    const index = path && await attempt(() => loadVersioned(searchFiles, path));
+    if (!index) {
+      const [original, english] = await Promise.all([false, true].map(lang => attempt(() => loadCountry(country, lang))));
+      indexes.set(country, {original, english});
+      return;
+    }
+    indexes.set(country, {
+      slots: new Map(index.documents.map((id, i) => [id, 2 * i])),
+      hits: searchIndex.lookup(index, needles),
+    });
+  }));
+  if (version !== drawId) return [];
+
+  const phrases = needles.map(term => term.includes(' '));
+  const matches = [];
+  await limitedMap(candidates, async record => {
+    if (version !== drawId) return;
+    const {slots, hits, original, english} = indexes.get(record.country);
+    let inOriginal, inEnglish;
+    if (slots) {
+      const slot = slots.get(record.id);
+      inOriginal = hits.map((set, i) => (!phrases[i] || record.readable) && set.has(slot));
+      inEnglish = hits.map(set => set.has(slot + 1));
+      if (!recordMatch(record, needles, inOriginal, inEnglish)) return;
+      // Word postings give exact substring matches. A phrase also needs the original word order.
+      const needsText = hit => hit.some((value, i) => value && phrases[i]);
+      const checkOriginal = needsText(inOriginal), checkEnglish = needsText(inEnglish);
+      if (checkOriginal || checkEnglish) {
+        const [source, translated] = await Promise.all([
+          checkOriginal ? attempt(() => loadOriginal(record)) : null,
+          checkEnglish ? attempt(() => loadTranslation(record)) : null,
+        ]);
+        const sourceText = fold(source);
+        const englishFields = translated ? [fold(translated.title), fold(translated.text)] : [];
+        inOriginal = inOriginal.map((hit, i) => hit && (!phrases[i] || sourceText.includes(needles[i])));
+        inEnglish = inEnglish.map((hit, i) => hit && (!phrases[i] || englishFields.some(field => field.includes(needles[i]))));
+      }
+    } else {
+      const sourceFields = searchable(record, original);
+      const englishFields = searchable(record, english);
+      inOriginal = needles.map((term, i) => (record.readable || !phrases[i]) && sourceFields.some(field => field.includes(term)));
+      inEnglish = needles.map(term => englishFields.some(field => field.includes(term)));
+    }
+    const match = recordMatch(record, needles, inOriginal, inEnglish);
+    if (match) matches.push(match);
+  });
+  return matches;
 }
 
 function pageSort(a, b) {
@@ -340,12 +420,12 @@ function renderSubjectIndex(restoredScroll) {
   if (typeof restoredScroll==='number') window.scrollTo(0,restoredScroll);
 }
 
-function resultSnippet(record, needles, shard, english) {
+function resultSnippet(record, needles, original, english) {
   const summary = record.summary || record.excerpt || '';
   if (!needles.length) return summary.slice(0,420);
   const sources = english ? [english.text] : [summary];
   if (record.englishReadingGuide) sources.push(record.englishReadingGuide);
-  if (!english && shard && record.readable && shard.texts[record.id]) sources.push(shard.texts[record.id]);
+  if (!english && record.readable && original) sources.push(original);
   for (const source of sources) {
     // Use the same whitespace normalization as search, including line-wrapped phrases.
     const raw = source.replace(/\s+/g,' ').trim();
@@ -367,7 +447,7 @@ function resultSnippet(record, needles, shard, english) {
   return (english ? english.text : summary).slice(0,400);
 }
 
-function resultCard(record, needles, shard, english) {
+function resultCard(record, needles, original, english) {
   const item = node('article','result-item');
   const meta = badges(record); meta.className = 'result-meta';
   const published = record.revisionPublished || record.published;
@@ -385,7 +465,7 @@ function resultCard(record, needles, shard, english) {
   if (record.citation && record.citation!==record.title) {
     const cite=node('p','citation'); highlight(cite,record.citation,needles); item.append(cite);
   }
-  const snippet = resultSnippet(record,needles,shard,english);
+  const snippet = resultSnippet(record,needles,original,english);
   if (snippet) {
     const excerpt = node('p','excerpt'); highlight(excerpt,snippet,needles); item.append(excerpt);
   }
@@ -469,8 +549,12 @@ async function renderList(version, focusResults, restoredScroll) {
   }
   contents.hidden = !contents.childElementCount;
   updateFilterToggle();
-  const needles = terms(state.q), loaded = new Map(), translated = new Map(), englishHits = new Map();
+  const needles = terms(state.q);
   let failed = false;
+  const attempt = async task => {
+    try { return await task(); }
+    catch { failed = true; return null; }
+  };
   const candidates = records.filter(r=>(!state.country || documentCountries(r).includes(state.country)) &&
     (!state.series || r.rulingSeries === state.series) &&
     (!state.partner || (r.treatyParties?.includes(state.partner) && state.partner !== state.country)) &&
@@ -478,37 +562,17 @@ async function renderList(version, focusResults, restoredScroll) {
       (state.type === 'Chief Counsel memoranda' && r.memoSeries) || (state.type === 'Treaty' && r.treatyParties)));
   $('list').setAttribute('aria-busy','true');
   $('search-message').replaceChildren();
-  if (needles.length) {
-    $('search-message').textContent = 'Searching original texts and English translations…';
-    const countries = [...new Set(candidates.map(r=>r.country))];
-    await Promise.all(countries.flatMap(c => [false,true].map(async english => {
-      try { (english ? translated : loaded).set(c,await loadCountry(c,english)); }
-      catch { failed = true; }
-    })));
-  }
+  if (needles.length) $('search-message').textContent = 'Searching original texts and English translations…';
+  const matches = needles.length ? await searchDocuments(candidates, needles, attempt, version)
+    : candidates.map(record => ({record}));
   if (version !== drawId) return;
-  $('search-message').replaceChildren();
-  if (failed) {
-    $('search-message').append('Some original texts or translations could not be searched. ',action('Retry',()=>render()));
-  }
-  const matches = candidates.filter(r=>{
-    if (!needles.length) return true;
-    const original = searchable(r,loaded.get(r.country));
-    const english = searchable(r,translated.get(r.country));
-    const includes = (fields,term) => fields.some(field=>field.includes(term));
-    const inOriginal = t => (r.readable || !t.includes(' ')) && includes(original,t);
-    if (!needles.every(t=>includes(r.lookup,t) || inOriginal(t) || includes(english,t))) return false;
-    if (english.length && needles.some(t=>includes(english,t) && !inOriginal(t))) {
-      englishHits.set(r.id,translated.get(r.country).texts[r.id]);
-    }
-    return true;
-  });
   const counts = new Map();
-  for (const record of matches) for (const id of record.subjects) counts.set(id,(counts.get(id) || 0)+1);
+  for (const {record} of matches) for (const id of record.subjects) counts.set(id,(counts.get(id) || 0)+1);
   for (const option of $('topic').options) {
     option.textContent = option.value ? subjects.get(option.value).label + ' (' + (counts.get(option.value) || 0) + ')' : 'All subjects (' + matches.length + ')';
   }
-  const hits = matches.filter(record=>!state.topic || record.subjects.includes(state.topic)).sort(pageSort);
+  const hits = matches.filter(({record})=>!state.topic || record.subjects.includes(state.topic))
+    .sort((a,b) => pageSort(a.record,b.record));
   const pages = Math.max(1, Math.ceil(hits.length/perPage));
   if (state.page > pages) {
     state.page = pages; history.replaceState(history.state,'',urlFor(state));
@@ -517,7 +581,17 @@ async function renderList(version, focusResults, restoredScroll) {
   $('total').textContent = hits.length; $('total').hidden = false;
   $('result-announcement').textContent = hits.length + (hits.length===1 ? ' document' : ' documents') + (state.q ? ' found for ' + state.q : ' available');
   const from=(state.page-1)*perPage;
-  if (hits.length) $('list').replaceChildren(...hits.slice(from,from+perPage).map(r=>resultCard(r,needles,loaded.get(r.country),englishHits.get(r.id))));
+  const cards = await Promise.all(hits.slice(from,from+perPage).map(async ({record, english}) => {
+    const summary = fold(record.summary || record.excerpt);
+    const translated = english ? await attempt(() => loadTranslation(record)) : null;
+    const original = needles.length && record.readable && !translated && !needles.some(term => summary.includes(term))
+      ? await attempt(() => loadOriginal(record)) : null;
+    return resultCard(record, needles, original, translated);
+  }));
+  if (version !== drawId) return;
+  $('search-message').replaceChildren();
+  if (failed) $('search-message').append('Some original texts or translations could not be loaded. ',action('Retry',()=>render()));
+  if (hits.length) $('list').replaceChildren(...cards);
   else $('list').replaceChildren(emptyState('No matching documents','Try another search term or change your filters.','Clear search and filters',resetFilters));
   $('list').setAttribute('aria-busy','false');
   $('pagination').replaceChildren();
@@ -823,9 +897,8 @@ async function renderReader(version, shouldFocus, focusLanguage) {
       }
       body.textContent = translation.text;
     } else {
-      const shard=await loadCountry(doc.country);
+      const text=await loadOriginal(doc);
       if (version!==drawId) return;
-      const text=shard.texts[doc.id];
       if(typeof text!=='string' || !text.trim()) throw new Error('Missing source text');
       body.lang=doc.language || 'en'; body.dir=['ar','he'].includes(doc.language) ? 'rtl' : 'auto';
       if (doc.rateMonth) body.classList.add('rate-text');
