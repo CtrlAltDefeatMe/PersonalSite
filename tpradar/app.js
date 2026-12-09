@@ -227,12 +227,55 @@ function pageSort(a, b) {
   return observed || published || alpha();
 }
 
+function positionTypeHelp(help) {
+  const panel = help.lastElementChild;
+  const anchor = help.getBoundingClientRect();
+  const right = document.documentElement.clientWidth - 8;
+  const above = anchor.top - 8;
+  const below = window.innerHeight - anchor.bottom - 8;
+  panel.style.left = Math.min(0, right - anchor.left - panel.offsetWidth) + 'px';
+  panel.style.maxHeight = Math.max(above, below) + 'px';
+  panel.classList.toggle('above', panel.offsetHeight > below && above > below);
+}
+
+function documentTypeIndicator(record) {
+  const label = record.type || record.group;
+  const key = record.irsNotice ? 'IRS notice' : label;
+  const role = catalog.documentRoles?.[record.country]?.[key];
+  const trigger = node(role ? 'summary' : 'span', 'type-label');
+  trigger.append(icon('doc'), label);
+  if (!role) return trigger;
+
+  const help = node('details', 'type-help');
+  help.name = 'document-type-explanation';
+  const panel = node('div', 'type-explanation');
+  const description = node('span', '', role.text);
+  description.id = 'type-role-' + drawId + '-' + record.id;
+  trigger.setAttribute('aria-describedby', description.id);
+  panel.append(description, officialLink(role.source, 'Official source'));
+  help.append(trigger, panel);
+
+  const show = () => { help.open = true; positionTypeHelp(help); };
+  trigger.addEventListener('click', event => {
+    event.preventDefault();
+    if (help.open) help.open = false;
+    else show();
+  });
+  help.addEventListener('pointerenter', event => { if (event.pointerType !== 'touch') show(); });
+  help.addEventListener('pointerleave', () => {
+    if (!help.contains(document.activeElement)) help.open = false;
+  });
+  trigger.addEventListener('focus', () => { if (trigger.matches(':focus-visible')) show(); });
+  help.addEventListener('focusout', event => {
+    if (!help.contains(event.relatedTarget)) help.open = false;
+  });
+  return help;
+}
+
 function badges(record) {
   const row = node('div', 'doc-meta');
   const country = node('span','country-tag',documentCountries(record).map(countryName).join(' · '));
-  const type = node('span','type-label');
-  type.append(icon('doc'),record.type || record.group);
-  row.append(country,type);
+  row.append(country,documentTypeIndicator(record));
   const status = record.memoStatus || record.announcementStatus || record.noticeStatus || record.rulingStatus || record.procedureStatus;
   if (status) row.append(node('span','procedure-status',status));
   return row;
@@ -801,6 +844,8 @@ async function renderReader(version, shouldFocus, focusLanguage) {
 
 function render({focusResults=false,focusReader=false,focusLanguage=false,restoredScroll}={}) {
   if (!catalog) return;
+  const openHelp = document.querySelector('.type-help[open]');
+  if (openHelp) openHelp.open = false;
   if (localPDF) { URL.revokeObjectURL(localPDF); localPDF=''; }
   const version=++drawId;
   const indexView = subjects.size>0 && state.view==='subjects' && !state.doc;
@@ -816,6 +861,23 @@ function render({focusResults=false,focusReader=false,focusLanguage=false,restor
   if (state.doc) renderReader(version,focusReader,focusLanguage);
   else renderList(version,focusResults,restoredScroll);
 }
+
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  const help = document.querySelector('.type-help[open]');
+  if (help) {
+    if (help.contains(document.activeElement)) help.firstElementChild.focus({preventScroll:true});
+    help.open = false;
+  }
+});
+document.addEventListener('pointerdown', event => {
+  const help = document.querySelector('.type-help[open]');
+  if (help && !help.contains(event.target)) help.open = false;
+});
+window.addEventListener('resize', () => {
+  const help = document.querySelector('.type-help[open]');
+  if (help) positionTypeHelp(help);
+});
 
 $('search-form').addEventListener('submit', event=>{
   event.preventDefault(); navigate({q:$('query').value.trim(),page:1});
