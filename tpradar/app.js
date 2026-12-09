@@ -9,6 +9,7 @@ indexURL.search = new URL(document.currentScript.src).search;
 const $ = id => document.getElementById(id);
 const dateFormat = new Intl.DateTimeFormat('en', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
 const collator = new Intl.Collator('en', {numeric:true, sensitivity:'base'});
+const oecdProfileLinks = JSON.parse($('oecd-profile-links')?.textContent || '{}');
 const shards = new Map();
 const translations = new Map();
 const originals = new Map();
@@ -521,6 +522,12 @@ async function renderList(version, focusResults, restoredScroll) {
   $('reset').hidden = !(state.q || state.country || state.type || state.topic);
   const contents = $('collection-contents');
   contents.replaceChildren();
+  const profileURL = oecdProfileLinks[state.country];
+  if (profileURL) {
+    const profile = officialLink(profileURL, 'OECD transfer pricing profile (PDF)');
+    profile.className = 'back-link';
+    contents.append(profile);
+  }
   const editions = {
     OECD: [['tpg-2022','2022 Guidelines contents'], ['amount-b-2025','Amount B report contents']],
     UN: [['un-manual-2021','2021 Manual contents'], ['un-manual-2017','2017 Manual contents'], ['un-manual-2013','2013 Manual contents']]
