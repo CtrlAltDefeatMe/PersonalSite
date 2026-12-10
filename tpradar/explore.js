@@ -20,6 +20,7 @@
   const ORGS = {
     OECD: {name: 'OECD', blurb: 'Transfer Pricing Guidelines, BEPS and Pillar One/Two guidance'},
     UN: {name: 'United Nations', blurb: 'UN Practical Manual on Transfer Pricing and Tax Committee guidance'},
+    EU: {name: 'European Union', blurb: 'Arbitration Convention, Dispute Resolution Directive, CbC reporting and EU Joint Transfer Pricing Forum guidance'},
   };
   const STATUS = {in_force: 'In force', signed_not_in_force: 'Signed, not in force', terminated: 'Terminated', superseded: 'Superseded', suspended: 'Suspended', historical_status_unverified: 'Historical'};
 

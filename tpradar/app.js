@@ -175,6 +175,7 @@ function dateLabel(value) {
 function countryName(code) {
   if (code === 'OECD') return 'OECD';
   if (code === 'UN') return 'United Nations';
+  if (code === 'EU') return 'European Union';
   if (countries[code]) return countries[code];
   try { return new Intl.DisplayNames(['en'], {type:'region'}).of(code) || code; }
   catch { return code; }
@@ -491,7 +492,7 @@ function configureFilters() {
     const count = code ? records.filter(doc=>documentCountries(doc).includes(code)).length : records.length;
     const countLabel = node('span','count',String(count));
     countLabel.setAttribute('aria-hidden','true');
-    const badge = code && !['OECD','UN'].includes(code) ? node('span','code',code) : icon('globe');
+    const badge = code && !['OECD','UN','EU'].includes(code) ? node('span','code',code) : icon('globe');
     badge.setAttribute('aria-hidden','true');
     label.append(input,badge,node('span','',name),countLabel);
     $('countries').append(label);
