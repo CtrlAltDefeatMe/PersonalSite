@@ -125,6 +125,8 @@ mark{background:#f6dfa2;color:inherit;border-radius:2px}
 .language-switch>a:hover{background:#e3ece5}
 .language-switch>a[aria-current]{background:#fff;border-color:#becfc3;color:#133e32;box-shadow:0 1px 2px #12382c15}
 .language-switch>a:focus-visible{outline-offset:0}
+.language-switch>.language-unavailable{display:inline-flex;align-items:center;min-height:2rem;padding:.32rem .68rem;color:#8a9a93;font-size:.85rem;font-weight:610;line-height:1.25;cursor:not-allowed;text-decoration:line-through}
+.translation-pending{margin:.4rem 0 .8rem;padding:.55rem .75rem;border-left:3px solid #c9a227;background:#fbf7e8;color:#5b4a12;font-size:.9rem}
 .reader-head h1{font:500 clamp(2rem,4vw,3.65rem)/1.1 var(--serif);letter-spacing:-.045em;margin:.95rem 0 .55rem;max-width:62rem;overflow-wrap:anywhere}
 .reader-citation{font-size:1.05rem;color:#45635a;margin:.6rem 0}
 .reader-layout{display:grid;grid-template-columns:minmax(0,1fr) 13rem;gap:clamp(2rem,5vw,5rem);margin-top:2rem}

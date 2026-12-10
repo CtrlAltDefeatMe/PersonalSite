@@ -2,7 +2,7 @@
 
 const countries = {AE:'United Arab Emirates', CL:'Chile', CO:'Colombia', GR:'Greece', HK:'Hong Kong', KE:'Kenya', MY:'Malaysia', SA:'Saudi Arabia', VN:'Vietnam', AR:'Argentina', AT:'Austria', BE:'Belgium', ID:'Indonesia', KR:'South Korea', LU:'Luxembourg', PT:'Portugal', SE:'Sweden', TR:'Turkey', TW:'Taiwan', UA:'Ukraine', AU:'Australia', BR:'Brazil', CA:'Canada', CN:'China', DK:'Denmark', FR:'France', DE:'Germany', IE:'Ireland', IL:'Israel', IT:'Italy', JP:'Japan', MX:'Mexico', NL:'Netherlands', NZ:'New Zealand', PL:'Poland', SG:'Singapore', ZA:'South Africa', ES:'Spain', CH:'Switzerland', TH:'Thailand', GB:'United Kingdom', US:'United States'};
 const groups = {Statute:'Statutes', Regulation:'Regulations', Notice:'Notices', 'IRS notice':'IRS notices', Announcement:'IRS announcements', Guidance:'Guidance', 'Chief Counsel memoranda':'IRS Chief Counsel memoranda', 'Revenue procedure':'IRS revenue procedures', 'Revenue ruling':'IRS revenue rulings', Treaty:'Treaties'};
-const languages = {ar:'Arabic', el:'Greek', ms:'Malay', vi:'Vietnamese', 'zh-hant':'Traditional Chinese', ko:'Korean', tr:'Turkish', id:'Indonesian', sv:'Swedish', uk:'Ukrainian', da:'Danish', de:'German', en:'English', es:'Spanish', fr:'French', he:'Hebrew', it:'Italian', ja:'Japanese', nl:'Dutch', pl:'Polish', pt:'Portuguese', th:'Thai', zh:'Chinese'};
+const languages = {ar:'Arabic', fi:'Finnish', cs:'Czech', ro:'Romanian', sk:'Slovak', hr:'Croatian', no:'Norwegian', nb:'Norwegian', et:'Estonian', lv:'Latvian', ka:'Georgian', is:'Icelandic', hu:'Hungarian', ur:'Urdu', el:'Greek', ms:'Malay', vi:'Vietnamese', 'zh-hant':'Traditional Chinese', ko:'Korean', tr:'Turkish', id:'Indonesian', sv:'Swedish', uk:'Ukrainian', da:'Danish', de:'German', en:'English', es:'Spanish', fr:'French', he:'Hebrew', it:'Italian', ja:'Japanese', nl:'Dutch', pl:'Polish', pt:'Portuguese', th:'Thai', zh:'Chinese'};
 const perPage = 12;
 const indexURL = new URL('./data/index.json', document.baseURI);
 indexURL.search = new URL(document.currentScript.src).search;
@@ -738,6 +738,17 @@ async function renderReader(version, shouldFocus, focusLanguage) {
   const top = node('div','reader-heading-bar');
   top.append(badges(doc));
   if (canTranslate) top.append(languageSwitch(doc,english));
+  else if (doc.translationPending) {
+    const editions = node('nav','language-switch');
+    editions.setAttribute('aria-label','Document language');
+    const current = node('a','',(languages[doc.language] || doc.language)+' (original)');
+    current.href = urlFor(state); current.setAttribute('aria-current','true');
+    const unavailable = node('span','language-unavailable','English');
+    unavailable.setAttribute('aria-disabled','true');
+    unavailable.title = 'English translation not yet available';
+    editions.append(icon('globe','small'),current,unavailable);
+    top.append(editions);
+  }
   else if (doc.englishSource && !doc.readable) {
     const editions = node('nav','language-switch');
     editions.setAttribute('aria-label','Published language editions');
@@ -788,6 +799,7 @@ async function renderReader(version, shouldFocus, focusLanguage) {
   }
   const textSection=node('section'), body=node('div','official-body');
   textSection.append(node('h2','',english ? 'English translation' : doc.readerHeading || 'Source text'));
+  if (doc.translationPending) textSection.append(node('p','translation-pending','An English translation of this text is not yet available. ' + (doc.readable ? 'The original-language text is shown.' : 'The original-language text is available from the publisher.')));
   if (english) {
     const label = doc.translationKind === 'publisher' || doc.translationKind === 'official'
       ? 'English text from the publisher.' : 'AI translation from ' + (languages[doc.language] || doc.language) + '.';
