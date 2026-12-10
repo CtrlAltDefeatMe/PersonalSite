@@ -1,0 +1,41 @@
+#content > .hero .hero-inner { padding-block: clamp(1.7rem, 4vw, 3rem); }
+#content > .hero .hero-copy { max-width: 56rem; }
+#content > .hero p { margin-bottom: 0; }
+.deadline-layout { display: grid; grid-template-columns: minmax(16rem, .9fr) minmax(0, 1.4fr); gap: clamp(2rem, 6vw, 6rem); padding-block: clamp(1.5rem, 4vw, 3rem); align-items: start; min-height: 55vh; }
+.deadline-layout h2 { font: 500 1.75rem/1.15 var(--serif); margin: 0 0 1.2rem; letter-spacing: -.035em; }
+#deadline-form, #rule-fields, .deadline-field { display: grid; align-content: start; }
+#deadline-form, #rule-fields { gap: 1.1rem; }
+#rule-fields:empty { display: none; }
+.deadline-field { min-width: 0; gap: .35rem; }
+.deadline-field label { font-size: .94rem; font-weight: 640; line-height: 1.35; }
+.deadline-field select, .deadline-field input { width: 100%; min-width: 0; min-height: 2.75rem; padding: .55rem .65rem; border: 1px solid #b5c8bf; border-radius: .38rem; background-color: white; }
+.deadline-field select { white-space: normal; }
+.deadline-field small, #deadline-status, #rule-review { color: var(--muted); line-height: 1.5; }
+.period-fields { display: grid; gap: 1.1rem; }
+.period-choice { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: 0; padding: 0; border: 0; }
+.period-choice legend { margin: 0 0 .35rem; padding: 0; font-size: .94rem; font-weight: 640; }
+.period-choice label { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.25rem; cursor: pointer; }
+.period-choice input { accent-color: var(--teal); margin: 0; }
+#calendarYear { max-width: 8rem; }
+#view-deadlines { justify-self: start; }
+#deadline-status { margin: 0; }
+#deadline-status[role="alert"] { color: #883d25; }
+.deadline-row { padding-block: 1.05rem; border-bottom: 1px solid var(--line); }
+.deadline-row:first-child { border: 0; border-left: 3px solid #4b9781; padding: 1.15rem 1.35rem; background: var(--soft); border-radius: 0 .35rem .35rem 0; }
+.deadline-row h3 { font-size: .94rem; margin: 0 0 .35rem; }
+details.deadline-row summary { cursor: pointer; color: var(--teal); font-weight: 640; }
+details.deadline-row[open] summary { margin-bottom: .6rem; }
+.deadline-value { font: 500 1.35rem/1.3 var(--serif); margin: 0; overflow-wrap: anywhere; }
+.deadline-row:first-child .deadline-value { font-size: clamp(1.55rem, 2.5vw, 2.15rem); letter-spacing: -.03em; }
+.deadline-detail { margin: .45rem 0; line-height: 1.55; }
+.deadline-sources { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: .6rem 0 0; padding: 0; list-style: none; font-size: .87rem; line-height: 1.5; }
+#rule-review { margin: 1.1rem 0 0; font-size: .85rem; }
+.deadline-results { min-width: 0; }
+@media (max-width: 760px) {
+  .deadline-layout { grid-template-columns: 1fr; gap: 2rem; }
+}
+/* Embedded in the front page's Deadlines tab (?embed=1). */
+.embedded .skip-link, .embedded .site-head, .embedded #content > .hero, .embedded .site-footer { display: none; }
+.embedded body { background: transparent; }
+.embedded .deadline-layout { padding-block: 1rem; min-height: 0; }
+html.embedded { overflow: hidden; }

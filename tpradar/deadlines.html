@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Check local file and master file deadlines, income tax return disclosures and separate annual filings across the TP Radar country library.">
+  <title>Documentation deadline checker · TP Radar</title>
+  <link rel="icon" href="./assets/herr.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css?v=14">
+  <link rel="stylesheet" href="./deadlines.css?v=4">
+  <script src="./deadline-common.js?v=2" defer></script>
+  <script src="./deadline-us.js?v=3" defer></script>
+  <script src="./deadline-ca.js?v=5" defer></script>
+  <script src="./deadline-hk.js?v=4" defer></script>
+  <script src="./deadline-europe.js?v=1" defer></script>
+  <script src="./deadline-asia.js?v=1" defer></script>
+  <script src="./deadline-americas.js?v=1" defer></script>
+  <script src="./deadline-additional.js?v=1" defer></script>
+  <script src="./deadline-catalog.js?v=2" defer></script>
+  <script src="./deadlines.js?v=7" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-head"><div class="wrap head-inner">
+    <a class="brand" href="./" aria-label="TP Radar library">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.2"/><path d="M25 16a9 9 0 1 1-9-9m5.2 9a5.2 5.2 0 1 1-5.2-5.2M16 16l9-10"/></svg>
+      <span>TP Radar</span>
+    </a>
+    <nav class="head-nav" aria-label="Library navigation"><a class="index-link" href="./library.html">Document search</a></nav>
+  </div></header>
+  <main id="content" tabindex="-1">
+    <section class="hero"><div class="wrap hero-inner">
+      <div class="hero-copy">
+        <h1>Documentation deadline checker</h1>
+        <p>Check when a corporation or partnership needs its local file and master file ready, what goes on its income tax return, and what it files separately.</p>
+      </div>
+    </div></section>
+    <noscript><p class="wrap state-note">Enable JavaScript to calculate deadlines.</p></noscript>
+    <div class="wrap deadline-layout">
+      <section aria-labelledby="facts-title">
+        <h2 id="facts-title">Your tax period</h2>
+        <form id="deadline-form" autocomplete="off">
+          <div class="deadline-field">
+            <label for="jurisdiction">Jurisdiction</label>
+            <select id="jurisdiction">
+              <option value="">Choose a jurisdiction</option>
+            </select>
+          </div>
+          <div id="period-fields" class="period-fields" hidden>
+            <fieldset class="period-choice">
+              <legend>Period type</legend>
+              <label><input type="radio" id="period-calendar" name="periodType" value="calendar" checked> Calendar year</label>
+              <label><input type="radio" name="periodType" value="fiscal"> Fiscal or partial year</label>
+            </fieldset>
+            <div id="year-field" class="deadline-field">
+              <label for="calendarYear">Year</label>
+              <input id="calendarYear" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" aria-describedby="year-range">
+              <small id="year-range">1 January to 31 December</small>
+            </div>
+            <div id="end-field" class="deadline-field" hidden>
+              <label for="periodEnd">Last day of the period</label>
+              <input id="periodEnd" type="date" min="0001-01-01" max="9999-12-31" disabled>
+            </div>
+          </div>
+          <div id="rule-fields"></div>
+          <button type="submit" class="primary-btn" id="view-deadlines" hidden>View deadlines</button>
+        </form>
+      </section>
+      <section aria-labelledby="result-title" class="deadline-results">
+        <h2 id="result-title" tabindex="-1">Your deadlines</h2>
+        <p id="deadline-status" role="status">Select a jurisdiction to see its documentation rules.</p>
+        <div id="deadline-rows"></div>
+        <p id="rule-review" hidden>Ordinary dates are shown. Check local holiday adjustments and any extension granted for your period. Rules reviewed <time datetime="2026-12-09">9 December 2026</time> · <a id="library-link" href="./library.html">Country source library</a></p>
+      </section>
+    </div>
+  </main>
+  <footer class="site-footer"><div class="wrap"><span>TP Radar</span><a href="./coverage.html">Source coverage</a><a href="https://www.herr.net/">Thomas Herr</a></div></footer>
+</body>
+</html>

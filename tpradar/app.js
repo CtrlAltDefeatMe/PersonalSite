@@ -522,6 +522,11 @@ async function renderList(version, focusResults, restoredScroll) {
   $('reset').hidden = !(state.q || state.country || state.type || state.topic);
   const contents = $('collection-contents');
   contents.replaceChildren();
+  if (Object.hasOwn(countries, state.country)) {
+    const checker = node('a', 'back-link', 'Check documentation deadlines');
+    checker.href = './deadlines.html?country=' + state.country;
+    contents.append(checker);
+  }
   const profileURL = oecdProfileLinks[state.country];
   if (profileURL) {
     const profile = officialLink(profileURL, 'OECD transfer pricing profile (PDF)');
