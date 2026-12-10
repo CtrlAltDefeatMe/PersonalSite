@@ -42,8 +42,20 @@
     return isoDay(day);
   }
 
+  // Saturday or Sunday moves to the following Monday. Public holidays are not adjusted.
+  function nextWeekday(iso) {
+    if (!valid(iso)) return '';
+    const day = utcDate(iso).getUTCDay();
+    return day === 6 ? addDays(iso, 2) : day === 0 ? addDays(iso, 1) : iso;
+  }
+  // N months after a period end: a month-end stays a month-end.
+  function monthsAfter(iso, count) {
+    if (!valid(iso)) return '';
+    return iso === endOfMonth(iso) ? endOfMonth(addMonths(iso, count)) : addMonths(iso, count);
+  }
+
   globalThis.TPDeadlineDates = {
-    valid, addDays, addMonths, endOfMonth,
+    valid, addDays, addMonths, endOfMonth, nextWeekday, monthsAfter,
     isMonthEnd: iso => valid(iso) && iso === endOfMonth(iso),
     format: iso => valid(iso) ? formatDay.format(utcDate(iso)) : ''
   };

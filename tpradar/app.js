@@ -20,6 +20,84 @@ const subjectCounts = new Map();
 let catalog, records, byId, drawId = 0, debounceTimer, currentQuery = '';
 let state = readState();
 
+// Saved documents live only in this browser (localStorage); nothing is sent anywhere.
+const SAVED_KEY = 'tpradar.saved';
+function readSaved() {
+  try {
+    const list = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
+    return Array.isArray(list) ? list.filter(entry => entry && typeof entry.id === 'string') : [];
+  } catch { return []; }
+}
+let saved = readSaved();
+const isSaved = id => saved.some(entry => entry.id === id);
+const localToday = () => new Date().toLocaleDateString('en-CA');
+function storeSaved() {
+  try { localStorage.setItem(SAVED_KEY, JSON.stringify(saved)); } catch {}
+  updateSavedLink();
+}
+function updateSavedLink() {
+  const link = $('saved-link');
+  if (!link) return;
+  link.textContent = saved.length ? 'Saved (' + saved.length + ')' : 'Saved';
+  if (state.view === 'saved' && !state.doc) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
+}
+function saveButton(doc, style) {
+  const button = node('button', style);
+  button.type = 'button';
+  const show = () => {
+    const on = isSaved(doc.id);
+    button.setAttribute('aria-pressed', String(on));
+    button.title = on ? 'Remove from your saved documents' : 'Save to your list in this browser';
+    button.replaceChildren(icon('star','small'), node('span', style === 'save-toggle' ? 'sr-only' : '', on ? 'Saved' : 'Save'));
+    if (style === 'save-toggle') button.setAttribute('aria-label', (on ? 'Remove from saved: ' : 'Save: ') + (doc.title || doc.citation));
+  };
+  button.addEventListener('click', event => {
+    event.stopPropagation();
+    saved = isSaved(doc.id) ? saved.filter(entry => entry.id !== doc.id)
+      : [{id: doc.id, title: doc.title || doc.citation, savedOn: localToday()}, ...saved];
+    storeSaved();
+    show();
+    if (state.view === 'saved' && !state.doc) render();
+  });
+  show();
+  return button;
+}
+window.addEventListener('storage', event => {
+  if (event.key !== SAVED_KEY) return;
+  saved = readSaved();
+  updateSavedLink();
+  if (state.view === 'saved' && !state.doc) render();
+});
+
+// One-line reference for memos and footnotes, with day-month-year dates.
+const citeDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value)
+  ? new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(value + 'T00:00:00Z'))
+  : dateLabel(value);
+function citationText(doc) {
+  const title = doc.title || doc.citation;
+  const parts = [title];
+  if (doc.citation && doc.citation !== title) parts.push(doc.citation);
+  if (doc.publisher) parts.push(doc.publisher);
+  const date = doc.revisionPublished || doc.published || doc.dated || doc.effective;
+  if (date) parts.push(citeDate(date));
+  const url = doc.url || doc.publisherPDF || doc.verifiedCopy || doc.treatyFullText || '';
+  if (url) parts.push(new URL(url, document.baseURI).href);
+  return parts.join(', ') + ' (accessed via TP Radar, ' + citeDate(localToday()) + ').';
+}
+async function copyText(button, text, done) {
+  const label = button.querySelector('span') || button;
+  const before = label.textContent;
+  try { await navigator.clipboard.writeText(text); label.textContent = done; }
+  catch {
+    if (button.nextElementSibling?.classList.contains('copy-fallback')) button.nextElementSibling.remove();
+    const box = node('textarea', 'copy-fallback');
+    box.value = text; box.readOnly = true; box.setAttribute('aria-label', 'Text to copy');
+    button.after(box); box.select();
+    label.textContent = 'Press Ctrl+C or Cmd+C';
+  }
+  setTimeout(() => { label.textContent = before; }, 2500);
+}
+
 function node(tag, className, text) {
   const result = document.createElement(tag);
   if (className) result.className = className;
@@ -127,7 +205,7 @@ function readState() {
     type:Object.hasOwn(groups, params.get('type')) ? params.get('type') : '', sort:['title','country'].includes(sort) ? sort : 'recent',
     partner:params.get('type') === 'Treaty' && /^[A-Z]{2}$/.test(params.get('partner') || '') ? params.get('partner') : '',
     series:params.get('type') === 'Revenue ruling' && ['substantive','rates'].includes(params.get('series')) ? params.get('series') : '',
-    topic:params.get('topic') || '', view:params.get('view') === 'subjects' ? 'subjects' : '', find:(params.get('find') || '').slice(0,150),
+    topic:params.get('topic') || '', view:['subjects','saved'].includes(params.get('view')) ? params.get('view') : '', find:(params.get('find') || '').slice(0,150),
     page:Math.max(1, parseInt(params.get('page'),10) || 1), doc:params.get('doc') || '',
     lang:params.has('doc') && ['en','original'].includes(params.get('lang')) ? params.get('lang') : ''};
 }
@@ -457,6 +535,7 @@ function resultCard(record, needles, original, english) {
     time.title = record.revisionPublished ? 'Revision published' : 'Published';
     meta.append(time);
   }
+  meta.append(saveButton(record, 'save-toggle'));
   const heading = node('h3');
   const link = record.treatyFullText ? node('a','result-link')
     : linkTo('',{...state,doc:record.id,lang:english ? 'en' : ''},'result-link');
@@ -559,6 +638,21 @@ async function renderList(version, focusResults, restoredScroll) {
       }
     }
   }
+  if (state.view === 'saved') {
+    contents.append(linkTo('All documents',{...state,view:'',page:1},'back-link'));
+    const kept = saved.map(entry => byId.get(entry.id)).filter(Boolean);
+    if (kept.length) {
+      const copyAll = action('',()=>copyText(copyAll, kept.map((doc,i)=>(i+1)+'. '+citationText(doc)).join('\n'),'Citations copied'),'plain-btn');
+      copyAll.replaceChildren(icon('copy','small'),node('span','','Copy all citations'));
+      const clear = action('Clear list',()=>{
+        if (!confirm('Remove all ' + saved.length + ' saved documents from this browser?')) return;
+        saved = []; storeSaved(); render();
+      },'text-btn');
+      contents.append(copyAll, clear);
+    }
+    const missing = saved.length - kept.length;
+    if (missing > 0) contents.append(node('p','saved-missing', missing + (missing === 1 ? ' saved document is' : ' saved documents are') + ' no longer in the library.'));
+  }
   contents.hidden = !contents.childElementCount;
   updateFilterToggle();
   const needles = terms(state.q);
@@ -567,7 +661,8 @@ async function renderList(version, focusResults, restoredScroll) {
     try { return await task(); }
     catch { failed = true; return null; }
   };
-  const candidates = records.filter(r=>(!state.country || documentCountries(r).includes(state.country)) &&
+  const savedIds = new Set(saved.map(entry => entry.id));
+  const candidates = records.filter(r=>(state.view !== 'saved' || savedIds.has(r.id)) && (!state.country || documentCountries(r).includes(state.country)) &&
     (!state.series || r.rulingSeries === state.series) &&
     (!state.partner || (r.treatyParties?.includes(state.partner) && state.partner !== state.country)) &&
     (!state.type || state.type === r.group || state.type === r.type || (state.type === 'IRS notice' && r.irsNotice) ||
@@ -589,7 +684,7 @@ async function renderList(version, focusResults, restoredScroll) {
   if (state.page > pages) {
     state.page = pages; history.replaceState(history.state,'',urlFor(state));
   }
-  $('results-title').firstChild.nodeValue = (state.topic ? subjects.get(state.topic)?.label || 'Subject results' : state.q ? 'Search results' : state.country ? countryName(state.country) + ' documents' : state.type ? groups[state.type] : 'All documents') + ' ';
+  $('results-title').firstChild.nodeValue = (state.view === 'saved' ? 'Saved documents' : state.topic ? subjects.get(state.topic)?.label || 'Subject results' : state.q ? 'Search results' : state.country ? countryName(state.country) + ' documents' : state.type ? groups[state.type] : 'All documents') + ' ';
   $('total').textContent = hits.length; $('total').hidden = false;
   $('result-announcement').textContent = hits.length + (hits.length===1 ? ' document' : ' documents') + (state.q ? ' found for ' + state.q : ' available');
   const from=(state.page-1)*perPage;
@@ -604,6 +699,8 @@ async function renderList(version, focusResults, restoredScroll) {
   $('search-message').replaceChildren();
   if (failed) $('search-message').append('Some original texts or translations could not be loaded. ',action('Retry',()=>render()));
   if (hits.length) $('list').replaceChildren(...cards);
+  else if (state.view === 'saved' && !saved.length) $('list').replaceChildren(emptyState('No saved documents yet',
+    'Use the star on any document to keep it here. Your list stays in this browser on this device.','Browse all documents',()=>navigate({view:'',page:1})));
   else $('list').replaceChildren(emptyState('No matching documents','Try another search term or change your filters.','Clear search and filters',resetFilters));
   $('list').setAttribute('aria-busy','false');
   $('pagination').replaceChildren();
@@ -893,7 +990,13 @@ async function renderReader(version, shouldFocus, focusLanguage) {
     try { await navigator.clipboard.writeText(location.href); copy.lastChild.textContent='Link copied'; }
     catch { const url=node('input');url.readOnly=true;url.value=location.href;url.setAttribute('aria-label','Document link');copy.replaceWith(url);url.select(); }
   },'plain-btn');
-  copy.replaceChildren(icon('link','small'),node('span','','Copy link')); side.append(copy);
+  copy.replaceChildren(icon('link','small'),node('span','','Copy link'));
+  const cite=action('',()=>copyText(cite,citationText(doc),'Citation copied'),'plain-btn');
+  cite.replaceChildren(icon('copy','small'),node('span','','Copy citation'));
+  cite.title=citationText(doc);
+  const tools=node('div','reader-actions');
+  tools.append(copy,cite,saveButton(doc,'plain-btn'));
+  side.append(tools);
   const dl=node('dl');
   const details=[['Publisher',doc.publisher],['Source language',languages[doc.language] || doc.language],
     ['Published',doc.published],['Revision published',doc.revisionPublished],['Dated',doc.dated],
@@ -951,10 +1054,12 @@ function render({focusResults=false,focusReader=false,focusLanguage=false,restor
   $('reader').hidden = !state.doc;
   if (indexView) {
     $('index-link').setAttribute('aria-current','page');
+    updateSavedLink();
     renderSubjectIndex(restoredScroll);
     return;
   }
   $('index-link').removeAttribute('aria-current');
+  updateSavedLink();
   if (state.doc) renderReader(version,focusReader,focusLanguage);
   else renderList(version,focusResults,restoredScroll);
 }
@@ -993,6 +1098,12 @@ $('partner').addEventListener('change',()=>navigate({partner:$('partner').value,
 $('topic').addEventListener('change',()=>navigate({topic:$('topic').value,q:$('query').value.trim(),page:1}));
 $('find-subject').addEventListener('input',()=>navigate({find:$('find-subject').value},{replace:true}));
 $('reset').addEventListener('click',resetFilters);
+$('saved-link')?.addEventListener('click',event=>{
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !catalog) return;
+  event.preventDefault();
+  navigate({view:'saved',doc:'',q:'',country:'',partner:'',type:'',series:'',topic:'',page:1},{focusResults:true});
+});
+updateSavedLink();
 function updateFilterToggle() {
   const count = [state.country,state.partner,state.type,state.series,state.topic].filter(Boolean).length;
   const opened = $('filter-body').classList.contains('is-open');

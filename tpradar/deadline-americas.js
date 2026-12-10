@@ -26,6 +26,7 @@
       : days[0] + '–' + format(days[4]);
     return date + (verified ? '' : ' (before business-day adjustments)');
   }
+  globalThis.TPDeadlineArDate = arDate;
   const arMaster = {...text('Days 23–27 of the twelfth month after year-end', 'File the master report or, where eligible, a ratification with the required attachments. The last CUIT digit determines the nominal day: 0/1 → 23, 2/3 → 24, 4/5 → 25, 6/7 → 26, 8/9 → 27. ' + arBusinessDays), calendar: v => arDate(v, 12, 23)};
 
   const brLaw = source('Receita Federal · IN RFB 2161/2023, arts. 54–60', 'https://normas.receita.fazenda.gov.br/sijut2consulta/link.action?idAto=133782');
@@ -39,8 +40,10 @@
     return day === 6 ? dates.addDays(julyEnd, -1) : day === 0 ? dates.addDays(julyEnd, -2) : julyEnd;
   }
   const brScope = 'The rules cover entities subject to Brazilian corporate income taxation with controlled transactions. For a partnership, confirm that the entity is itself within IRPJ/CSLL. Both files are exempt below BRL 15 million of controlled transactions in the preceding calendar year, before transfer pricing adjustments. From BRL 15 million to below BRL 500 million the local file is simplified. At BRL 500 million or more the full local file applies.';
-  const brNormal = (name) => ({kind: 'afterReturnDue', n: 3, inputLabel: 'Statutory ECF transmission deadline',
-    detail: 'Submit the ' + name + ' in the electronic tax case within three months after the statutory ECF transmission deadline for this calendar year. The date shown is the calendar calculation. Check Receita Federal’s filing calendar for any non-working-day treatment or special extension.'});
+  // A weekend date moves back to Friday: the deadline is generally read as the last business day of October.
+  const previousWeekday = iso => { const day = new Date(iso + 'T00:00:00Z').getUTCDay(); return day === 6 ? dates.addDays(iso, -1) : day === 0 ? dates.addDays(iso, -2) : iso; };
+  const brNormal = (name) => ({kind: 'afterReturnDue', n: 3, inputLabel: 'Statutory ECF transmission deadline', adjust: previousWeekday,
+    detail: 'Submit the ' + name + ' in the electronic tax case within three months after the statutory ECF transmission deadline for this calendar year, generally the last business day of October; a weekend date is moved back to Friday. Check Receita Federal’s filing calendar for holidays or any special extension.'});
 
   const clLaw = source('SII · Resolution 101/2020, paragraphs 1–4 and 9', 'https://www.sii.cl/normativa_legislacion/resoluciones/2020/reso101.pdf#page=3');
   const clLocal = source('SII · DJ 1951 instructions', 'https://www.sii.cl/ayudas/ayudas_por_servicios/renta/2026/instrucciones_dj1951.pdf');
@@ -185,8 +188,8 @@
     MX: {
       name: 'Mexico', since: '2022-01-01',
       scope: 'Mexican corporate taxpayers, including entities classified as personas morales, must obtain and keep related-party support under art. 76 IX. Its general exemption covers preceding-year business income up to MXN 13 million or professional-service income up to MXN 3 million, subject to specified exceptions. The extra local and master declarations apply only to related-party taxpayers in art. 76-A, including specified audit and ISSIF categories under Federal Tax Code arts. 32-A and 32-H.',
-      local: {kind: 'fixed', month: 5, day: 15, offset: 1, detail: 'File the annual local related-party information declaration by 15 May of the following year if art. 76-A applies. Art. 76 IX separately requires obtaining and keeping support. A taxpayer answering the ISSIF documentation question should assess the support it holds when filing the income tax return. Check non-working days under Tax Code art. 12.'},
-      master: {kind: 'fixed', month: 12, day: 31, offset: 1, detail: 'File the annual master related-party information declaration by 31 December of the following year if art. 76-A applies. Check non-working days under Tax Code art. 12.'},
+      local: {kind: 'fixed', month: 5, day: 15, offset: 1, adjust: iso => dates.nextWeekday(iso), detail: 'File the annual local related-party information declaration by 15 May of the following year if art. 76-A applies. Art. 76 IX separately requires obtaining and keeping support. A taxpayer answering the ISSIF documentation question should assess the support it holds when filing the income tax return. Check non-working days under Tax Code art. 12.'},
+      master: {kind: 'fixed', month: 12, day: 31, offset: 1, adjust: iso => dates.nextWeekday(iso), detail: 'File the annual master related-party information declaration by 31 December of the following year if art. 76-A applies. Check non-working days under Tax Code art. 12.'},
       filing: [{type: 'partial', detail: 'For taxpayers subject to ISSIF, the annual tax return includes the statement of tax situation with schedules for related-party transactions and information about them. The exact schedules depend on the taxpayer category.', sources: [mxCode, mxIssif]},
         {type: 'attestation', detail: 'The applicable ISSIF questionnaire asks whether the taxpayer holds the supporting documentation required by art. 76 IX. Follow the SAT instructions for a yes, no or inapplicable response.', sources: [mxCode, source('SAT · ISSIF questionnaire and response instructions', 'https://wwwmat.sat.gob.mx/cs/Satellite?blobcol=urldata&blobkey=id&blobtable=MungoBlobs&blobwhere=1461176417238&ssbinary=true#page=40')]}],
       other: 'The art. 76-A declarations are submitted independently. Article 76 X also requires the applicable related-party transaction information return by 15 May.',

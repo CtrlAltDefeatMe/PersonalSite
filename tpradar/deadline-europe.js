@@ -50,6 +50,12 @@
   const itSC = source('Italian Ministry of Finance, corporate return RS106', 'https://www.finanze.gov.it/export/sites/finanze/.galleries/Documenti/Varie/Relazione-evasione-fiscale-e-contributiva-2023_26set-finale.pdf#page=108');
   const chGuide = source('Swiss Federal Tax Administration, transfer pricing, section 6', 'https://www.estv.admin.ch/dam/en/sd-web/Krpr5POhdBY7/b-verrechnungspreise.pdf#page=19');
   const chFAQ = source('Swiss Federal Tax Administration, transfer pricing questions', 'https://www.estv.admin.ch/en/questions-and-answers');
+  const itDue = source('Italian Revenue Agency, Redditi SC instructions, general part (filing deadline)', 'https://www.agenziaentrate.gov.it/portale/documents/20143/5770302/Parte+generale_SC.pdf/edbb003a-a32f-6256-4ff4-3baac5f0fb5a');
+  const beDue = source('FPS Finance, deadlines for filing the corporate income tax return (with PwC and EY summaries, 2026)', 'https://finance.belgium.be/en/E-services/biztax/deadline-filing-returns');
+  const nlExtension = source('Dutch Tax Administration, extension scheme for tax advisers (corporate income tax)', 'https://download.belastingdienst.nl/belastingdienst/docs/uitstel_belastingconsulent_vpb1061z51fd.pdf');
+  const nlExtensionLink = source('Dutch Parliament, Kamerstuk 34651 no. 14 (files due by the extended filing term)', 'https://zoek.officielebekendmakingen.nl/kst-34651-14.html');
+  const atDue = source('Austrian Federal Fiscal Code (BAO), section 134a (quota system)', 'https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10003940&Paragraf=134a');
+  const dkDue = source('Danish Tax Agency, tax return for companies and foundations (deadlines)', 'https://skat.dk/en-us/businesses/companies-and-foundations/companies-and-foundations/tax-return-for-companies-and-foundations');
   const atLaw = source('Austrian Transfer Pricing Documentation Act, sections 3, 8 and 15', 'https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20009608');
   const atGuide = source('Austrian Ministry of Finance, Transfer Pricing Guidelines 2021, 2025 edition', 'https://findok.bmf.gv.at/findok/iwg/80/80297/80297.2.pdf');
   const beLocal = source('Belgian Income Tax Code, article 321/5, local file', 'https://www.minfin.fgov.be/myminfin-web/pages/public/fisconet/document/9b3d1e8e-06d4-4ef2-9e73-7068e9d12bda');
@@ -164,6 +170,8 @@
     },
     DK: {
       name: 'Denmark', since: '2025-01-01',
+      ordinaryReturnDue: v => globalThis.TPDeadlineDates.monthsAfter(v.periodEnd, 6), returnDateSource: dkDue,
+      returnDateNote: 'The Danish Tax Agency gives the usual company return deadline as six months after the income year ends; the exact date for the company is shown in E-tax. Holidays and individual extensions are not adjusted.',
       scope: 'Companies with controlled transactions within the written-documentation rules. From income year 2025, test both the DKK 5 million transaction and DKK 50 million year-end receivable/debt limits, including special exceptions for intangibles and certain jurisdictions. Smaller groups may have limited obligations.',
       local: {kind: 'afterReturnDays', n: 60, detail: 'Prepare the file throughout the income year as transactions take place. The displayed 60-day date is the outer limit to finalise and separately submit it. Check the applicable business-day deadline or extension in DIAS.', sources: [dkTiming, dkAgency]},
       master: {kind: 'afterReturnDays', n: 60, detail: 'Prepare the group file throughout the year. The 60-day date is the ordinary outer limit for a completed file and separate submission. If the current file is unavailable, SKAT accepts a recent prior-year file under specified conditions, then requires the current file. Check the applicable date in DIAS.', sources: [dkTiming, dkAgency]},
@@ -177,13 +185,18 @@
     },
     NL: {
       name: 'Netherlands', since: '2016-01-01',
-      ordinaryReturnDue: dutchReturnDate, returnDateSource: nlDue,
-      returnDateNote: 'For a confirmed full year, use the ordinary filing period before any extension. A calendar-year filing must reach the inspector before 1 June. For a short or uncertain period, use the deadline on the filing invitation.',
+      // Extended term for a return filed through a tax adviser: up to the end of the 16th month after year-end.
+      ordinaryReturnDue: v => {
+        const d = globalThis.TPDeadlineDates;
+        return dutchReturnDate(v) ? d.endOfMonth(d.addMonths(v.periodEnd.slice(0, 8) + '01', 16)) : '';
+      },
+      returnDateSource: nlExtension, returnDateLabel: 'return due date with tax-adviser extension',
+      returnDateNote: 'The ordinary return is due five months after year-end (before 1 June for a calendar year). A company can ask for five more months itself; through a tax adviser’s extension scheme the term runs to the end of the sixteenth month after year-end (30 April of the second following year for a calendar year), and that later date is shown. The Tax Administration can call in an individual return earlier. The State Secretary confirmed that the files are due by the end of the extended filing term, even if the return is filed earlier (Kamerstuk 34651 no. 14). For a short or uncertain period, use the deadline on the filing invitation.',
       scope: 'Dutch corporate income taxpayers in an MNE group with consolidated group revenue of at least €50 million in the immediately preceding reporting year. The general article 8b pricing-evidence obligation also reaches transactions below that threshold.',
       local: {kind: 'returnDue', detail: 'Include the local file for cross-border group transactions and applicable permanent-establishment profit allocations in the taxpayer’s records within the period allowed for the corporate return.'},
       master: {kind: 'returnDue', detail: 'Keep the group file for the return year in the Dutch taxpayer’s records by the same filing deadline.'},
       filing: [filing('none', 'Article 29g requires both files to be kept in the taxpayer’s own records. They are available to the Tax Administration upon request.', nlLaw, nlGuide)],
-      sources: [nlLaw, nlGuide, nlWeekend],
+      sources: [nlLaw, nlGuide, nlWeekend, nlExtensionLink],
       partnership: {since: '2025-01-01', scope: 'Since 1 January 2025, a Dutch limited partnership (CV) generally has no separate corporate tax liability. A CV independently taxable under another provision, for example as a reverse hybrid, applies its own article 29g tests.', sources: [nlCV, nlLaw],
         cases: [{id: 'transparent', label: 'Ordinary transparent CV', local: transparent, master: transparent,
           filing: [filing('none', 'An ordinary transparent CV has no separate corporate income tax return.', nlCV)]},
@@ -244,6 +257,15 @@
     },
     IT: {
       name: 'Italy', sinceEnd: '2020-11-23',
+      ordinaryReturnDue: v => {
+        // Last day of the tenth month; a weekend or fixed national holiday moves it to the next working day.
+        const d = globalThis.TPDeadlineDates;
+        const holidays = ['01-01', '01-06', '04-25', '05-01', '06-02', '08-15', '11-01', '12-08', '12-25', '12-26'];
+        let due = d.nextWeekday(d.endOfMonth(d.addMonths(v.periodEnd, 10)));
+        while (due && holidays.includes(due.slice(5))) due = d.nextWeekday(d.addDays(due, 1));
+        return due;
+      }, returnDateSource: itDue,
+      returnDateNote: 'Modello Redditi SC is due by the last day of the tenth month after the tax period ends (DPR 322/1998, article 2(2)), moved to the next working day after a weekend or national holiday (Easter Monday is not checked). There is no general extension. A return filed within 90 days after the deadline is still valid but penalised.',
       scope: 'Taxpayers choosing the documentation regime for penalty protection on covered cross-border dealings. The 2020 order applies from the tax period in progress on 23 November 2020. The ordinary case assumes a timely original return. Special late, corrective and remedial filings have conditions.',
       local: {kind: 'returnFiled', detail: 'For the ordinary election, the authorised representative or delegate must electronically sign and timestamp the Documentazione Nazionale no later than the date the income tax return is actually submitted.'},
       master: {kind: 'returnFiled', detail: 'The authorised representative or delegate must also electronically sign and timestamp the master file by submission of that return. A group-prepared master file still needs the prescribed formalities.'},
@@ -265,6 +287,9 @@
     },
     AT: {
       name: 'Austria', since: '2016-01-01',
+      ordinaryReturnDue: v => globalThis.TPDeadlineDates.nextWeekday(String(Number(v.periodEnd.slice(0, 4)) + 2).padStart(4, '0') + '-03-31'), returnDateSource: atDue,
+      returnDateLabel: 'return due date with tax-adviser extension',
+      returnDateNote: 'Without a tax adviser the electronic return is due by 30 June of the year after the calendar year in which the financial year ends (BAO section 134(1)). A company represented by a tax adviser under the quota system (section 134a) can file until 31 March of the second following year; that later date is shown, moved to Monday after a weekend. The office can set an earlier date for an individual return.',
       scope: 'An Austrian constituent entity normally enters the VPDG local/master regime after its own sales exceed €50 million in each of two preceding financial years. It exits after two successive years at or below the threshold. A foreign group entity’s master-file obligation can separately trigger production in Austria.',
       local: {kind: 'returnFiled', detail: 'Use the actual filing of the corporation tax return as the readiness point. Section 8(2) allows the office to demand the local file from filing onward, with 30 days to supply it.'},
       master: {kind: 'returnFiled', detail: 'Use the actual return filing as the readiness point. From then on, the office can request the master file with 30 days to supply it. Section 3(3) can apply below the Austrian turnover threshold.'},
@@ -276,6 +301,15 @@
     },
     BE: {
       name: 'Belgium', since: '2025-01-01',
+      // Year-ends from 31 December to the end of February: the date FPS Finance sets for the return form (30 September
+      // in recent years, often extended later). Other year-ends: the legal date, the last day of the seventh month.
+      ordinaryReturnDue: v => {
+        const d = globalThis.TPDeadlineDates, month = v.periodEnd.slice(5, 7), year = Number(v.periodEnd.slice(0, 4));
+        if (['12', '01', '02'].includes(month)) return d.nextWeekday(String(month === '12' ? year + 1 : year).padStart(4, '0') + '-09-30');
+        return d.nextWeekday(d.endOfMonth(d.addMonths(v.periodEnd.slice(0, 8) + '01', 7)));
+      },
+      returnDateSource: beDue, returnDateLabel: 'return due date, see note',
+      returnDateNote: 'The legal deadline (article 310 of the Income Tax Code) is the last day of the seventh month after the month in which the financial year ends: 31 July for a 31 December year-end. For year-ends from 31 December to the end of February, FPS Finance sets one later collective date on the return form each year, in recent years 30 September (as reported by PwC and EY), and has often extended it further: to 17 October 2022, 10 October 2023, 7 October 2024, 10 October 2025 and 15 October 2026. The date shown is 30 September; check the FPS Finance deadline page for the date and any extension for your year. Other year-ends use the legal date.',
       scope: 'Belgian constituent entity whose prior statutory accounts exceed €50 million recurring operating and financial income, €1 billion balance sheet, or 100 average full-time-equivalent staff. Use the Belgian year for the local file and the multinational group’s reporting period for the master file.',
       local: {kind: 'returnDue', inputLabel: 'Applicable Belgian 275 LF due date (normally the return deadline)', detail: 'Use the return deadline unless a form-specific extension applies. In 2026 FPS Finance granted extra time for the new 275 LF. Confirm the applicable date in MyMinfin. Complete the detailed transactional part for each business unit exceeding €1 million of cross-border intragroup dealings.', sources: [beLocal, beNotices]},
       master: {kind: 'groupMonths', n: 12, detail: 'Submit the group information on Form 275 MF within twelve months after the last day of the multinational group’s reporting period.'},

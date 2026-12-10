@@ -19,6 +19,7 @@
   const jpGuide = source("National Tax Agency · Master file and contemporaneous local documentation", "https://www.nta.go.jp/publication/pamph/pdf/h28iten-kakaku_en.pdf");
   const jpMinistry = source("Ministry of Finance · Master and local file duties and thresholds", "https://www.mof.go.jp/tax_policy/summary/international/28kaiseikokusai.pdf#page=3");
   const jpDue = source("National Tax Agency · Corporation return deadline and holiday adjustments", "https://www.nta.go.jp/publication/pamph/hojin/aramashi2026/pdf/01-03.pdf#page=3");
+  const jpExtension = source("Corporation Tax Act, article 75-2 (extension of the filing deadline)", "https://laws.e-gov.go.jp/law/340AC0000000034");
   const jpHolidays = source("Cabinet Office · National holidays for 2026 and 2027", "https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html");
   const jpReturn = source("National Tax Agency · Corporation return schedules, Schedule 17(4)", "https://www.nta.go.jp/taxes/tetsuzuki/shinsei/annai/hojin/shinkoku/itiran2026/01.htm");
   const jpPartnership = source("National Tax Agency · Corporate Tax Basic Circular 14-1-1, attribution of partnership income", "https://www.nta.go.jp/law/tsutatsu/kihon/hojin/kaisei/051226/pdf/01/03.pdf");
@@ -53,6 +54,7 @@
   const twRules = source("Ministry of Finance · Transfer pricing assessment regulations, articles 21–22", "https://law-out.mof.gov.tw/EngLawContent.aspx?id=20468&lan=E");
   const twLocal = source("Ministry of Finance · Criteria for using alternative local documentation", "https://law-out.mof.gov.tw/LawContent.aspx?id=GL004622");
   const twMaster = source("Ministry of Finance · Master file exemptions", "https://law-out.mof.gov.tw/LawContent.aspx?id=GL010365");
+  const twDue = source("Income Tax Act, article 71 (filing period 1–31 May)", "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=G0340003&flno=71");
   const twTax = source("Ministry of Finance · Income Tax Act, article 11 on profit-seeking enterprises", "https://law-out.mof.gov.tw/EngLawContent.aspx?id=20488&lan=E");
   const vnRules = source("Vietnam Government Gazette · Decree 255/2026/ND-CP, articles 18–20 and 23", "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-255-2026-nd-cp-469992.htm");
   const vnEarlier = source("Vietnam Government Gazette · Decree 132/2020/ND-CP, articles 18–19", "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-132-2020-nd-cp-32453/33302.htm");
@@ -82,9 +84,10 @@
     "2027-04-29", "2027-05-03", "2027-05-04", "2027-05-05", "2027-07-19", "2027-08-11",
     "2027-09-20", "2027-09-23", "2027-10-11", "2027-11-03", "2027-11-23"
   ]);
-  function japanCompanyDue({periodEnd}) {
+  // months = 2 for the ordinary deadline; 3 with the common one-month extension (Corporation Tax Act art. 75-2).
+  function japanCompanyDue({periodEnd}, months = 2) {
     if (!dates.valid(periodEnd)) return "";
-    let due = dates.addMonths(periodEnd, 2);
+    let due = dates.addMonths(periodEnd, months);
     if (dates.isMonthEnd(periodEnd)) due = dates.endOfMonth(due);
     while (due >= "2026-01-01" && due <= "2027-12-31") {
       const weekday = new Date(due + "T00:00:00Z").getUTCDay();
@@ -134,8 +137,9 @@
     JP: {
       name: "Japan",
       since: "2017-04-01",
-      ordinaryReturnDue: japanCompanyDue, returnDateSource: jpDue,
-      returnDateNote: "The ordinary corporate deadline is two months from the day following the business year-end, including a short business year. The calculator accounts for weekends, the year-end closure and national holidays for deadlines in 2026–2027. Enter any approved later deadline.",
+      ordinaryReturnDue: v => japanCompanyDue(v, 3), returnDateSource: jpExtension,
+      returnDateLabel: "return due date with one-month extension",
+      returnDateNote: "The ordinary corporate deadline is two months from the day following the business year-end. Under Corporation Tax Act article 75-2 a company whose shareholders’ meeting is normally held later (standard for audited companies) obtains a one-month extension, which then applies every year; that date is shown. The local file follows the extended return deadline. A longer extension of up to four months is possible in specified cases. The calculator accounts for weekends, the year-end closure and national holidays for deadlines in 2026–2027. Enter any other approved deadline.",
       scope: "For a corporation, test each foreign related party separately. Contemporaneous documentation generally applies if prior-year transactions with that party total at least JPY 5 billion, or intangible transactions with it total at least JPY 300 million. Use the current year if there is no prior year. The master-file test is prior-year consolidated group revenue of at least JPY 100 billion.",
       local: { kind: "returnDue", detail: "Prepare or obtain the local file by the deadline for filing the final corporation tax return. Below both thresholds, the NTA may still require pricing evidence on request." },
       master: { kind: "groupMonths", n: 12, detail: "A Japanese constituent entity or qualifying permanent establishment of a specified multinational group must submit the group master file electronically within one year of the ultimate parent’s fiscal year-end. A designated Japanese entity may submit for the group." },
@@ -229,9 +233,13 @@
     TW: {
       name: "Taiwan",
       since: "2017-01-01",
+      // Article 71 sets 1–31 May for the preceding calendar year. Approved non-calendar years are not covered here.
+      ordinaryReturnDue: v => v.periodEnd.endsWith("-12-31") ? String(Number(v.periodEnd.slice(0, 4)) + 1).padStart(4, "0") + "-05-31" : "",
+      returnDateSource: twDue,
+      returnDateNote: "Article 71 of the Income Tax Act sets a filing period of 1 to 31 May for the preceding year. For an approved non-calendar fiscal year, enter the filing date yourself.",
       scope: "The rules cover profit-seeking enterprises, including partnerships, with controlled dealings. Alternative local evidence can be used below NT$300 million in total revenue or below NT$200 million in controlled transactions. Additional relief applies to certain enterprises with revenue from NT$300 million to below NT$500 million. For the master file both local annual revenue and cross-border controlled dealings must reach NT$3 billion and NT$1.5 billion respectively.",
       local: { kind: "returnFiled", detail: "Have the local transfer pricing report, or permitted substitute evidence, ready when filing the income tax return for the transaction year. Keep it for a written tax authority request." },
-      master: { kind: "returnFiled", detail: "An in-scope domestic constituent entity must prepare the master file when filing its income tax return. A designated domestic group member may act for the others. The separately filed copy is due within one year after fiscal year-end." },
+      master: { kind: "months", n: 12, detail: "File the master file within one year after fiscal year-end. An in-scope domestic constituent entity should already have it prepared when filing its income tax return. A designated domestic group member may act for the others." },
       sources: [twRules, twLocal, twMaster, twTax],
       filing: [{ type: "partial", detail: "When the disclosure conditions are met, the profit-seeking enterprise return reports relationships, counterparties and controlled transaction amounts on the prescribed schedules. In-scope group members also report the designated filing entity and relevant group details." }],
       other: "Submit the master file separately within one year of fiscal year-end.",
@@ -244,6 +252,9 @@
       local: { kind: "returnFiled", detail: "Complete the local file before submitting the annual corporate income tax finalization declaration. Retain the file and provide it if the tax authority requests it." },
       master: { kind: "returnFiled", detail: "Prepare the prescribed group file before submitting the annual corporate income tax finalization declaration, where the group documentation obligation applies." },
       sources: [vnRules, vnEarlier],
+      ordinaryReturnDue: v => dates.nextWeekday(dates.endOfMonth(dates.addMonths(v.periodEnd.slice(0, 8) + "01", 3))),
+      returnDateSource: source("PwC Worldwide Tax Summaries · Vietnam, tax administration (secondary source, reviewed September 2026)", "https://taxsummaries.pwc.com/vietnam/corporate/tax-administration"),
+      returnDateNote: "The annual corporate income tax finalization return is due by the last day of the third month after year-end, moved to the next working day after a weekend (public holidays are not checked). The Law on Tax Administration 108/2025 leaves filing dates to a decree from 1 July 2026; advisers’ summaries of the implementing decree report no change for companies. There is no general extension.",
       filing: [{ type: "partial", detail: "With the annual corporate tax finalization return, report relationships, transactions and any exemptions on Appendix I. Where required, complete Appendices II and III listing local and group file content. Retain the underlying reports for production on request." }]
     }
   });

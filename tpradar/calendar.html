@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Build a transfer pricing documentation calendar: choose jurisdictions and a year-end, see every local file and master file deadline, and export it to Excel, PDF or Outlook.">
+  <title>Documentation calendar · TP Radar</title>
+  <link rel="icon" href="./assets/herr.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css?v=16">
+  <link rel="stylesheet" href="./deadlines.css?v=4">
+  <link rel="stylesheet" href="./calendar.css?v=1">
+  <script src="./deadline-common.js?v=3" defer></script>
+  <script src="./deadline-us.js?v=5" defer></script>
+  <script src="./deadline-ca.js?v=6" defer></script>
+  <script src="./deadline-hk.js?v=4" defer></script>
+  <script src="./deadline-europe.js?v=6" defer></script>
+  <script src="./deadline-asia.js?v=5" defer></script>
+  <script src="./deadline-americas.js?v=3" defer></script>
+  <script src="./deadline-additional.js?v=3" defer></script>
+  <script src="./deadline-catalog.js?v=7" defer></script>
+  <script src="./deadline-calendar.js?v=3" defer></script>
+  <script src="./calendar.js?v=2" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-head"><div class="wrap head-inner">
+    <a class="brand" href="./" aria-label="TP Radar home">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.2"/><path d="M25 16a9 9 0 1 1-9-9m5.2 9a5.2 5.2 0 1 1-5.2-5.2M16 16l9-10"/></svg>
+      <span>TP Radar</span>
+    </a>
+    <nav class="head-nav" aria-label="Site navigation"><a class="index-link" href="./deadlines.html">Deadline checker</a> <a class="index-link" href="./library.html">Document search</a></nav>
+  </div></header>
+  <main id="content" tabindex="-1">
+    <section class="hero"><div class="wrap hero-inner">
+      <div class="hero-copy">
+        <h1>Documentation calendar</h1>
+        <p>Choose your jurisdictions and the financial year-end. The calendar lists each local file and master file deadline and separate transfer pricing forms, and you can take it to Excel, PDF or Outlook.</p>
+      </div>
+    </div></section>
+    <noscript><p class="wrap state-note">Enable JavaScript to build the calendar.</p></noscript>
+    <div class="wrap calendar-page">
+      <form id="calendar-form" class="calendar-form" autocomplete="off">
+        <div class="deadline-field year-end-field">
+          <label for="yearEnd">Financial year-end</label>
+          <input id="yearEnd" type="date" min="1990-01-01" max="2100-12-31" required aria-describedby="yearEnd-help">
+          <small id="yearEnd-help">The last day of the financial year, used for every jurisdiction you select.</small>
+        </div>
+        <fieldset class="jurisdiction-picker">
+          <legend>Jurisdictions <span id="picked-count" class="picked-count"></span></legend>
+          <div class="picker-tools">
+            <label class="sr-only" for="jurisdiction-filter">Filter jurisdictions</label>
+            <input id="jurisdiction-filter" type="search" placeholder="Filter jurisdictions">
+            <button type="button" class="plain-btn" id="select-all">Select all</button>
+            <button type="button" class="plain-btn" id="select-none">Clear</button>
+          </div>
+          <div id="jurisdiction-list" class="jurisdiction-list"></div>
+        </fieldset>
+        <button type="submit" class="primary-btn">Show calendar</button>
+      </form>
+      <section id="calendar-result" class="calendar-result" aria-labelledby="calendar-title" hidden>
+        <div class="result-head">
+          <div>
+            <h2 id="calendar-title" tabindex="-1">Your documentation calendar</h2>
+            <p id="calendar-summary"></p>
+          </div>
+          <div class="export-tools" role="group" aria-label="Export">
+            <button type="button" class="plain-btn" id="export-xlsx">Download Excel</button>
+            <button type="button" class="plain-btn" id="export-pdf">Save as PDF</button>
+            <button type="button" class="plain-btn" id="export-ics">Add to Outlook (.ics)</button>
+            <button type="button" class="plain-btn" id="copy-calendar-link">Copy link</button>
+          </div>
+        </div>
+        <p class="print-only" id="print-meta"></p>
+        <div id="month-grid" class="month-grid" aria-label="Months with deadlines"></div>
+        <h3 class="list-title">Deadlines by date</h3>
+        <div id="dated-list"></div>
+        <div id="undated-block" hidden>
+          <h3 class="list-title">No fixed date</h3>
+          <p class="list-note">These depend on an event, such as filing the return or an audit request, or have no prescribed date.</p>
+          <div id="undated-list"></div>
+        </div>
+        <div id="assumptions" class="calendar-note"></div>
+        <p class="calendar-note">Ordinary dates for a corporation are shown. Check local holiday adjustments, any extension granted, and whether each file is required for your group. Use the <a href="./deadlines.html">deadline checker</a> for one jurisdiction with your own answers. Rules reviewed <time datetime="2026-12-09">9 December 2026</time>.</p>
+      </section>
+      <p id="calendar-status" class="calendar-status" role="status">Choose at least one jurisdiction and a year-end.</p>
+    </div>
+  </main>
+  <footer class="site-footer"><div class="wrap"><span>TP Radar</span><a href="./deadlines.html">Deadline checker</a><a href="./coverage.html">Source coverage</a><a href="https://www.herr.net/">Thomas Herr</a></div></footer>
+</body>
+</html>

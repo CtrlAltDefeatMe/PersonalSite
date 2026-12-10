@@ -13,12 +13,21 @@
   const specified = regulation('(d)(2)(iii)');
   const unspecified = regulation('(d)(3)(iii)');
   const statute = {label: '26 USC § 6662(e)(3)(B)', url: 'https://uscode.house.gov/us/usc/t26/s6662/'};
+  const irsDue = {label: 'IRS Instructions for Form 1120, When To File', url: 'https://www.irs.gov/instructions/i1120'};
+  const irsExtension = {label: 'IRS Instructions for Form 7004', url: 'https://www.irs.gov/instructions/i7004'};
+  // Form 1120 is due on the 15th day of the 4th month after year-end; Form 7004 adds an automatic six months.
+  // A June 30 year-end beginning before 2026 is due in the 3rd month with a seven-month extension:
+  // either way the extended date is the 15th day of the 10th month.
+  function extendedReturnDue(periodEnd) {
+    const month = dates.addMonths(periodEnd.slice(0, 8) + '01', 10);
+    return month ? dates.nextWeekday(month.slice(0, 8) + '15') : '';
+  }
   const irsExam = {label: 'IRS examination manual § 4.61.3.4.3.1',
     url: 'https://www.irs.gov/irm/part4/irm_04-061-003'};
 
   function fields() {
     return [{id: 'usExpected', type: 'date', label: 'Expected federal return filing date',
-      help: 'Use the date you expect to file the original federal return for this period.'}];
+      help: 'Leave blank for the latest date with the automatic Form 7004 extension. Enter the date you expect to file the original federal return, including any extension.'}];
   }
 
   function calculate(v) {
@@ -34,15 +43,17 @@
       detail: 'The regulation generally applies from 9 February 1996. The selected period may precede or straddle its effective date, and an earlier-year election may affect the result.',
       sources: [regulation('(g)'), printedCFR(10)]}];
 
-    let value = 'When you file the federal return';
+    const extended = extendedReturnDue(v.periodEnd);
+    let value = extended ? dates.format(extended) + ' (latest: extended return due date)' : 'When you file the federal return';
     if (v.usExpected) {
       value = dates.valid(v.usExpected) && v.usExpected >= v.periodEnd
         ? dates.format(v.usExpected) + ' (planned)' : 'Check the expected filing date for this period';
     }
     return [{
       title: 'Local documentation · federal penalty protection', value,
-      detail: 'Have the pricing analysis ready when you file the original federal return. If your plans change, the actual filing date controls.',
-      sources: [statute, specified, unspecified, printedCFR(6)]
+      detail: 'Have the pricing analysis ready when you file the original federal return. If your plans change, the actual filing date controls.'
+        + (v.usExpected ? '' : ' Without a planned date, the latest filing date with the automatic Form 7004 extension is shown: the 15th day of the tenth month after year-end, moved to Monday after a weekend. The ordinary due date is six months earlier (seven for a June 30 year-end in tax years beginning before 2026). Filing earlier brings the documentation date forward.'),
+      sources: v.usExpected ? [statute, specified, unspecified, printedCFR(6)] : [statute, specified, unspecified, printedCFR(6), irsDue, irsExtension]
     }, {
       disclosure: true, title: 'Which records does this cover?', value: 'Standard § 6662(e) penalty documentation',
       detail: 'For a specified method, the summary of data obtained between year-end and filing and the index and recordkeeping description (items 9 and 10) may be completed later. An unspecified method requires its supporting records to exist at filing. Certain foreign-to-foreign transactions and cost-sharing arrangements have separate rules.',

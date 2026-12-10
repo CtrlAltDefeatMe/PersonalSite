@@ -5,6 +5,8 @@
   const aeReturn = source('FTA corporate tax return guide, chapter 16', 'https://tax.gov.ae/datafolder/Files/Guides/CT/CT-Returns-EN-11-11-2024.pdf#page=117');
   const aeLaw = source('Corporate Tax Law, articles 16 and 55', 'https://tax.gov.ae/datafolder/Files/Legislation/Corporate%20Tax/CT%20law%20final/Federal-Decree-Law-No.47-24-10-2025.pdf');
   const aeTiming = {kind: 'returnFiled', detail: 'The FTA expects contemporaneous records when pricing the transaction or, at the latest, when submitting the tax return. This is the planning date for that expectation.'};
+  const aeDue = source('FTA, corporate tax returns due within nine months of the tax period end', 'https://tax.gov.ae/en/media.centre/news/federal.tax.authority.urges.submission.of.corporate.tax.returns.and.settlement.of.corporate.tax.liabilities.within.nine.months.from.the.end.of.the.tax.period.aspx');
+  const ilDue = source('PwC Worldwide Tax Summaries, Israel, tax administration (secondary source)', 'https://taxsummaries.pwc.com/israel/corporate/tax-administration');
   const israelForm = source('Israel Tax Authority, Form 1385', 'https://www.gov.il/en/service/itc-1385');
   const israelReg = source('Ministry of Finance, 2022 amendment to regulation 5', 'https://www.gov.il/he/departments/legalInfo/law10339');
   const kenyaAct = source('Kenya Income Tax Act, sections 18B–18F', 'https://kenyalaw.org/akn/ke/act/1973/16/eng@2026-07-01#part_IV__sec_18D');
@@ -27,12 +29,16 @@
   Object.assign(globalThis.TPDeadlineCatalog, {
     AE: {
       name:'United Arab Emirates', since:'2023-06-01',
+      ordinaryReturnDue: v => globalThis.TPDeadlineDates.monthsAfter(v.periodEnd, 9), returnDateSource: aeDue,
+      returnDateNote: 'The corporate tax return is due within nine months of the end of the tax period.',
       scope:'Both files are required if the taxable person’s revenue is at least AED 200 million or it belongs to an MNE group with consolidated revenue of at least AED 3.15 billion in the relevant period. An unincorporated partnership generally applies the rules at partner level unless approved for entity-level taxation.',
       local:aeTiming, master:aeTiming, sources:[aeGuide, aeLaw, source('Ministry of Finance, Decision 97/2023','https://www.mof.gov.ae/wp-content/uploads/2023/05/Ministerial-Decision-No.-97-of-2023-for-the-Purposes-of-Federal-Decree-Law-No.-47-of-2022.pdf'), aeReturn],
       filing:[{type:'partial', detail:'The corporate tax return’s Related Party Transactions Schedule identifies related parties, transaction categories, amounts, market values and adjustments. It generally applies above AED 40 million in aggregate, with categories above AED 4 million disclosed. The Connected Persons Schedule separately covers payments or benefits above its AED 500,000 threshold. The files themselves are retained.',sources:[aeReturn,aeGuide]}]
     },
     IL: {
       name:'Israel', sinceEnd:'2022-12-31',
+      ordinaryReturnDue: v => globalThis.TPDeadlineDates.monthsAfter(v.periodEnd, 5), returnDateSource: ilDue,
+      returnDateNote: 'The statutory company return date is five months after the tax year ends (31 May for a calendar year). This date is taken from a secondary source and was not checked against the Ordinance. The Israel Tax Authority announces a yearly extension for companies filing through a tax representative, often to the autumn; check the announcement for your year.',
       scope:'For a taxpayer reporting a covered international related-party transaction under section 85A. The group-content requirement applies when the preceding year’s group turnover exceeded NIS 150 million. Apply this entry to the entity responsible for reporting the transaction.',
       local:{kind:'returnFiled',detail:'Use the filing date to plan for a Yes on Form 1385: the form asks whether the regulation 5 report exists on that date. The regulations separately require production within 30 days of a request.'},
       master:{kind:'returnFiled',detail:'Above the group threshold the regulation 5 report also covers group structure, business, intangibles, financing and financial position. The displayed date is the target for holding the complete report when signing Form 1385.'},

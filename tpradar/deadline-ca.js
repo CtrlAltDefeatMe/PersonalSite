@@ -172,8 +172,10 @@
       {label:"Canada’s submission on transfer pricing documentation",url:"https://www.oecd.org/content/dam/oecd/en/topics/policy-sub-issues/transfer-pricing/transfer-pricing-country-profile-canada.pdf#page=9"}));
     rows.push(requestNote(regime, authority));
     if (latest >= "2017-01-01") {
-      rows.push(result("Separate annual filing · Form T106", "Disclose transactions and whether you have the records",
-        "Where section 233.1 requires a T106 information return, file a summary and a slip for each reportable non-resident. The slip identifies transaction amounts and pricing methods and asks whether section 247(4) documentation was prepared or obtained. The full study stays on file.",
+      // T106 is due on the return filing due date, the same date as the documentation deadline above.
+      const t106Due = /\d{4}$/.test(prepare.value) ? prepare.value : "With the return filing due date";
+      rows.push(result("TP form: Form T106 (information return on non-arm’s length transactions with non-residents)", t106Due,
+        "Due on the filing due date of the corporation’s or partnership’s return, where reportable transactions with non-residents exceed CAD 1 million. File a summary and a slip for each reportable non-resident. The slip identifies transaction amounts and pricing methods and asks whether section 247(4) documentation was prepared or obtained. The full study stays on file.",
         {label:"CRA Form T106 and instructions",url:cra + "forms-publications/forms/t106.html"},
         {label:"CRA audit manual, T106",url:cra + "tax/technical-information/income-tax-audit-manual-domestic-compliance-programs-branch-dcpb-15.html"}));
     }

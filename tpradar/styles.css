@@ -201,3 +201,14 @@ mark{background:#f6dfa2;color:inherit;border-radius:2px}
 .treaty-article h3 a:hover,.treaty-paragraph a:hover{text-decoration:underline}.treaty-paragraph a{color:var(--teal);text-decoration:none}
 @media(max-width:650px){#article-links{columns:1}.treaty-reader{padding-top:1.3rem}.treaty-filters label,.treaty-filters select,.treaty-filters input{width:100%}.treaty-search div{align-items:stretch}.treaty-search input{flex:1;min-width:0}.treaty-article h3{font-size:1.25rem}}
 .treaty-heading{display:block;margin:.18rem 0 0;font:650 .9rem/1.45 var(--sans);letter-spacing:.035em}
+.result-meta{padding-right:2.1rem}
+.save-toggle{position:absolute;z-index:1;top:.85rem;right:-.2rem;display:inline-flex;align-items:center;justify-content:center;width:2rem;height:2rem;padding:0;border:0;border-radius:50%;color:#7b938b}
+.save-toggle:hover{background:var(--soft);color:var(--teal)}
+.save-toggle .icon{width:1.05rem;height:1.05rem}
+[aria-pressed="true"]>.icon{fill:#c9822b;stroke:#a96a1f}
+.save-toggle[aria-pressed="true"]{color:#a96a1f}
+.reader-tools .reader-actions{display:flex;flex-wrap:wrap;gap:.45rem;margin:.8rem 0 1.25rem}
+.reader-tools .reader-actions .plain-btn{display:inline-flex;align-items:center;gap:.4rem;margin:0;font-size:.85rem}
+.copy-fallback{display:block;width:100%;min-height:5rem;margin:.5rem 0;font:inherit;font-size:.82rem}
+.saved-missing{margin:.3rem 0 0;color:var(--muted);font-size:.85rem}
+#collection-contents .plain-btn{display:inline-flex;align-items:center;gap:.4rem;font-size:.85rem}
