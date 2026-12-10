@@ -10,6 +10,46 @@ const $ = id => document.getElementById(id);
 const dateFormat = new Intl.DateTimeFormat('en', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
 const collator = new Intl.Collator('en', {numeric:true, sensitivity:'base'});
 const oecdProfileLinks = JSON.parse($('oecd-profile-links')?.textContent || '{}');
+const oecdGuidelines = JSON.parse($('oecd-guidelines-status')?.textContent || '{}');
+
+function guidelinesNote(code) {
+  const status = oecdGuidelines.jurisdictions?.[code];
+  if (!status) return null;
+  const box = node('aside', 'guidelines-note');
+  box.setAttribute('aria-label', 'Reference to the OECD Transfer Pricing Guidelines');
+  const refs = kinds => status.references.filter(r => kinds.includes(r.kind));
+  const list = (items) => {
+    const span = node('span', '');
+    items.forEach((ref, i) => {
+      if (i) span.append('; ');
+      span.append(ref.href ? Object.assign(node('a', '', ref.citation), {href: ref.href}) : ref.citation);
+    });
+    return span;
+  };
+  const heading = {
+    statutory: 'OECD Guidelines: referred to in the law',
+    administrative: 'OECD Guidelines: referred to in tax authority guidance, not in the law',
+    incidental: 'OECD Guidelines: mentioned only for other matters',
+    none: 'OECD Guidelines: no reference found'
+  }[status.level];
+  box.append(node('strong', '', heading));
+  const line = text => { const p = node('p', '', text); box.append(p); return p; };
+  if (status.level === 'statutory') {
+    line('In the law: ').append(list(refs(['statutory'])));
+    if (refs(['administrative']).length) line('Also in guidance: ').append(list(refs(['administrative'])));
+  } else if (status.level === 'administrative') {
+    line('In guidance: ').append(list(refs(['administrative', 'statutory'])));
+    if (status.silent.length) line('Not mentioned in: ').append(list(status.silent.slice(0, 3)));
+  } else if (status.level === 'incidental') {
+    line('Mentioned for other matters only (such as CbC reporting or MAP): ').append(list(refs(['incidental', 'administrative', 'statutory'])));
+    line('Nothing in these sources says the transfer pricing rules follow the Guidelines.');
+  } else {
+    line('None of the laws and guidance for this jurisdiction in TP Radar refers to the OECD Transfer Pricing Guidelines.');
+  }
+  if (status.confidence !== 'high') line('Some key texts may be missing from the library, so a reference may exist elsewhere.').className = 'guidelines-caveat';
+  line(`Checked ${oecdGuidelines.checked}.`).className = 'guidelines-caveat';
+  return box;
+}
 const shards = new Map();
 const translations = new Map();
 const originals = new Map();
@@ -606,6 +646,8 @@ async function renderList(version, focusResults, restoredScroll) {
     checker.href = './deadlines.html?country=' + state.country;
     contents.append(checker);
   }
+  const guidelines = !state.q && !state.type && !state.topic && !state.view ? guidelinesNote(state.country) : null;
+  if (guidelines) contents.append(guidelines);
   const profileURL = oecdProfileLinks[state.country];
   if (profileURL) {
     const profile = officialLink(profileURL, 'OECD transfer pricing profile (PDF)');

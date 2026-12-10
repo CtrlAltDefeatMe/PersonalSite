@@ -22,6 +22,7 @@
     return node;
   };
   const fold = text => (window.searchIndex ? searchIndex.fold(text) : text.toLowerCase()).trim();
+  const longDate = iso => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'});
   const month = period => {
     const [y, m] = period.split('-').map(Number);
     return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('en-GB', {month: 'short', year: 'numeric', timeZone: 'UTC'});
@@ -61,6 +62,10 @@
     const wrap = el('div', {className: 'cell-value'});
     wrap.append(el('span', {className: 'verdict ' + answer.tone, textContent: answer.value}));
     if (answer.note) wrap.append(el('span', {className: 'verdict-note', textContent: answer.note}));
+    if (answer.updated) {
+      wrap.append(el('span', {className: 'updated-badge', textContent: 'Updated',
+        title: 'Newer law or guidance in TP Radar changes the OECD profile answer. Open the explanation for both.'}));
+    }
     if (answer.tags && answer.tags.length) {
       wrap.append(el('ul', {className: 'tags'}, ...answer.tags.map(tag => el('li', {textContent: tag}))));
     }
@@ -91,11 +96,37 @@
     try {
       const entry = (await loadAnswers(code))[key];
       const country = byCode.get(code);
-      const pages = entry.pageEnd > entry.page ? `pp. ${entry.page}–${entry.pageEnd}` : `p. ${entry.page}`;
-      box.replaceChildren(
-        el('p', {className: 'question', textContent: `Q${entry.number}. ${entry.question}`}),
-        el('p', {textContent: entry.text || 'No further explanation given.'}),
-        el('a', {href: `${country.url}#page=${entry.page}`, textContent: `OECD profile, ${pages}`, rel: 'noopener'}));
+      const parts = [];
+      if (entry.update) {
+        parts.push(el('p', {className: 'current-label', textContent: `Current position (TP Radar sources, checked ${longDate(entry.update.checked)})`}));
+        for (const finding of entry.update.findings) {
+          parts.push(el('p', {textContent: finding.text}));
+          const source = el('p', {className: 'source-line'});
+          const label = finding.citation + (finding.effective ? ` (effective ${finding.effective})` : '');
+          source.append('Source: ', finding.link ? el('a', {href: finding.link, textContent: label}) : label);
+          parts.push(source);
+          if (finding.quote) {
+            parts.push(el('blockquote', {textContent: '“' + finding.quote + '”'}));
+            if (finding.gloss) parts.push(el('p', {className: 'gloss', textContent: finding.gloss}));
+          }
+        }
+      }
+      const profile = [];
+      if (entry.page) {
+        const pages = entry.pageEnd > entry.page ? `pp. ${entry.page}–${entry.pageEnd}` : `p. ${entry.page}`;
+        if (entry.update && entry.profileVerdict) {
+          const was = entry.profileVerdict;
+          profile.push(el('p', {className: 'profile-was', textContent: `OECD profile (${month(country.period)}) answered: ${was.value}` +
+            (was.note ? ` (${was.note})` : '') + (was.tags && was.tags.length ? ` — ${was.tags.join(', ')}` : '')}));
+        }
+        profile.push(
+          el('p', {className: 'question', textContent: `Q${entry.number}. ${entry.question}`}),
+          el('p', {textContent: entry.text || 'No further explanation given.'}),
+          el('a', {href: `${country.url}#page=${entry.page}`, textContent: `OECD profile, ${pages}`, rel: 'noopener'}));
+      }
+      if (entry.update && profile.length) parts.push(el('div', {className: 'profile-footnote'}, ...profile));
+      else parts.push(...profile);
+      box.replaceChildren(...parts);
       box.dataset.loaded = '1';
     } catch {
       box.textContent = 'The explanation could not be loaded. Please reload the page.';

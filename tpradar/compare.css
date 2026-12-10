@@ -37,6 +37,13 @@
 .verdict.mixed{color:#7a5a00}
 .verdict.none{color:var(--muted);font-weight:400;font-style:italic}
 .verdict-note{font-size:.82rem;color:var(--muted)}
+.updated-badge{font-size:.72rem;font-weight:600;color:#7a5a00;background:#fdf3d6;border:1px solid #f0dc9c;border-radius:4px;padding:.02rem .35rem}
+.explanation .current-label{font-weight:600;color:var(--ink);font-size:.82rem}
+.explanation .source-line{font-size:.8rem;color:var(--muted)}
+.explanation blockquote{margin:0 0 .45rem;padding:.2rem 0 .2rem .6rem;border-left:3px solid var(--line);font-size:.82rem;color:var(--muted)}
+.explanation .gloss{font-size:.8rem;font-style:italic;color:var(--muted)}
+.profile-footnote{margin-top:.7rem;padding-top:.55rem;border-top:1px dashed var(--line);font-size:.8rem;color:var(--muted)}
+.profile-footnote .profile-was{font-weight:600}
 .tags{display:flex;flex-wrap:wrap;gap:.3rem;list-style:none;margin:.35rem 0 0;padding:0;width:100%}
 .tags li{font-size:.78rem;background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:.08rem .4rem}
 .explain{margin-top:.45rem;border:0;background:none;padding:0;font:inherit;font-size:.82rem;color:var(--teal);text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
