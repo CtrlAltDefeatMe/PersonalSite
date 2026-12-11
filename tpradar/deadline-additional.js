@@ -63,8 +63,10 @@
       sources:[luLaw,luProfile,luBill], filing:[{type:'none',detail:'The national profile identifies no prescribed TP return or obligatory local/master file attachment or existence declaration under the standard regime. Ordinary tax-return questions and sector-specific information can still apply.'}]
     },
     SA: {
-      name:'Saudi Arabia', since:'2024-01-01', scope:'For corporate income-tax payers and mixed taxpayers with controlled transactions, the ordinary file exemption is for aggregate arm’s-length controlled transactions of SAR 6 million or less in twelve months. Wholly Zakat-paying businesses follow the separate phased thresholds in the Gazette. Apply the rule to the business that files the Saudi return.',
+      name:'Saudi Arabia', since:'2024-01-01', scope:'For corporate income-tax payers and mixed taxpayers with controlled transactions, the ordinary file exemption is for aggregate arm’s-length controlled transactions of SAR 6 million or less in twelve months. Wholly Zakat-paying businesses keep the files if their controlled transactions exceed SAR 100 million (those between SAR 48 million and 100 million may opt in) for financial years starting in 2024 to 2026; from financial years starting in 2027 the threshold falls to SAR 48 million. Apply the rule to the business that files the Saudi return.',
       local:saTiming, master:saTiming, sources:[saLaw,saGuide,saReform],
+      professional:'Outside certification required. A certificate from a licensed accountant in Saudi Arabia, confirming that the group’s transfer pricing policy has been applied consistently, is filed with the controlled transactions disclosure form and the return.',
+      professionalSources:[saLaw,saGuide],
       filing:[{type:'partial',detail:'File the Disclosure Form of Controlled Transactions with the annual return. It identifies counterparties, controlled transaction categories, amounts and TP methods. A licensed public accountant’s affidavit on consistent application of the group TP policy accompanies it where required.'},
         {type:'attestation',detail:'The Disclosure Form also asks whether TP documentation is maintained. A file-threshold exemption can change the applicable response.',sources:[saLaw,saGuide,source('ZATCA, disclosure form FAQ 11','https://zatca.gov.sa/ar/HelpCenter/FAQs/Pages/Transfer-Pricing-FAQs-11.aspx')]}]
     },

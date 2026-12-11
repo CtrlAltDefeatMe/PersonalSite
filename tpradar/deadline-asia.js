@@ -184,6 +184,8 @@
       local: { kind: "monthEnd", n: 12, detail: "Submit the local file within 12 months from the last day of the month containing the fiscal year-end. This is an annual submission." },
       master: { kind: "monthEnd", n: 12, detail: "Submit the master file within 12 months from the last day of the month containing the fiscal year-end. The same two thresholds apply." },
       sources: [krLaw, krDecree],
+      professional: "Larger companies (for example prior-year revenue of KRW 7 billion or more, or externally audited companies) must file an external tax adjustment statement prepared by a registered tax accountant, CPA or lawyer with the corporate return; without it the return is treated as not filed. It does not cover the master or local file. Taken from practitioner summaries of Corporate Tax Act article 60; check the triggers in the Enforcement Decree.",
+      professionalSources: [source("Korean Law Information Center · Corporate Tax Act", "https://www.law.go.kr/법령/법인세법")],
       filing: [{ type: "partial", detail: "A corporation with reportable dealings with specially related persons includes Form 52 with its corporate return. Its schedules cover purchases, sales and other operating transactions, and capital transactions. Apply the domestic rules defining reportable counterparties.", sources: [krDeals, krForm52] },
         { type: "adjustment", detail: "If the taxpayer files a return with an arm’s-length adjustment under article 6, submit the prescribed report of the transaction price adjustment with the return. The master file, local file and article 16 international-transaction statements have separate deadlines.", sources: [krAdjustment, krLaw] }],
       other: "Submit both annual files within 12 months of the end of the fiscal year-end month. Article 16(2) generally requires the international transaction statement, foreign affiliate summary income statement and pricing-method report within six months of that month-end. Check the applicable exemptions and any relief granted.",
@@ -200,7 +202,7 @@
       name: "Indonesia",
       since: "2024-01-01",
       scope: "For taxpayers with affiliated dealings, either file is generally required if prior-year gross turnover exceeded IDR 50 billion, tangible goods transactions exceeded IDR 20 billion, or a services, interest, intangibles or other category exceeded IDR 5 billion. A lower-tax affiliate jurisdiction is a separate trigger. Annualise a short test year. The rule applies to qualifying partnerships subject to corporate income tax.",
-      local: { kind: "months", n: 4, detail: "Use information available when the controlled transaction occurred. Have the local file available within four months of fiscal year-end, with a signed statement recording availability." },
+      local: { kind: "months", n: 4, detail: "Use information available when the controlled transaction occurred. Have the local file available within four months of fiscal year-end, with a signed statement recording availability. Extending the return deadline (up to two months) does not move this date. Since PER-3/PJ/2026, companies may extend only if their financial statements or audit are not finished." },
       master: { kind: "months", n: 4, detail: "Have the master file available within four months of the Indonesian fiscal year-end. Article 17 requires the information available when the affiliated transactions occurred." },
       sources: [idRules, idSummary],
       filing: [{ type: "partial", detail: "Attach the Article 19 summary to the annual corporate income tax return. Appendix B asks which items the master and local files contain, including group activities, local dealings and the pricing analysis." },
@@ -264,6 +266,8 @@
       sources: [twRules, twLocal, twMaster, twTax],
       filing: [{ type: "partial", detail: "When the disclosure conditions are met, the profit-seeking enterprise return reports relationships, counterparties and controlled transaction amounts on the prescribed schedules. In-scope group members also report the designated filing entity and relevant group details." }],
       other: "Submit the master file separately within one year of fiscal year-end.",
+      professional: "Enterprises with revenue of NT$100 million or more, and financial, public and consolidated filers, must file a CPA-certified income tax return; the CPA reviews related-party transactions as part of this. The transfer pricing report itself needs no outside signature.",
+      professionalSources: [source("Ministry of Finance · Rules on CPA-certified income tax returns", "https://law-out.mof.gov.tw/LawContent.aspx?id=FL005941")],
       request: "A requested local report is ordinarily due within one month of receiving the written notice."
     },
     VN: {

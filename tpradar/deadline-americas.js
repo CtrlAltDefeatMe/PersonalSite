@@ -137,6 +137,8 @@
       filing: [{type: 'adjustment', detail: 'Corporate income tax Form F.713 includes a field for transfer pricing adjustments. The current web return also identifies corresponding adjustments separately. The study and master report follow their own filing process.', sources: [source('ARCA · Form F.713 web guide, module 4', 'https://www.arca.gob.ar/gananciasYBienes/documentos/Manual-GPJ.pdf#page=12'), source('AFIP · F.713 desktop return, tax adjustments', 'https://www.afip.gov.ar/Aplicativos/gciasPersonasFisicasSociedades/documentos/APINSGananciasPersonasJuridicas.pdf#page=155')]}],
       other: 'Form F.2668 reports international transactions. The transfer pricing study is submitted on F.4501. A simplified F.2672 may replace the ordinary filing where all conditions are met.',
       sources: [arOld, arThreshold, arCalendar, arHolidays],
+      professional: 'Outside certification required. The transfer pricing study must be certified by an independent public accountant or economist, whose signature is authenticated by the professional council (Consejo Profesional de Ciencias Económicas). Where a foreign related party is the tested party, its financial statements must also be certified. The certification does not cover the master report.',
+      professionalSources: [arNew],
       versions: [{
         since: '2026-10-01',
         scope: 'For covered Argentine businesses and partnerships, the local study is required if qualifying transactions exceed ARS 3 billion in total or ARS 600 million individually, or if a country-by-country reporting group member must file F.2668 under art. 58(b). The master report requires prior consolidated group income above ARS 500 billion and foreign related transactions above ARS 3 billion in total or ARS 600 million individually. Check indexed amounts in later years and any simplified-regime eligibility.',
@@ -183,7 +185,9 @@
       master: {...text(coDue, 'Where applicable, submit the master report electronically. ' + coDigit), calendar: coDate},
       filing: [{type: 'adjustment', detail: 'Where an arm’s-length adjustment applies, reflect it in the corporate income tax return. The applicable fiscal reconciliation (Form 2516, an annex to Form 110) also reports the adjustment and, where electronic submission is required, must be transmitted before the return.', sources: [source('DIAN · Transfer pricing adjustments on the income tax return', 'https://www.dian.gov.co/Prensa/Paginas/NG-Ajustes-por-precios-de-transferencia-en-la-declaracion-de-renta-2025-para-grandes-contribuyentes.aspx'), source('DIAN · Timing of Form 2516', 'https://www.dian.gov.co/Prensa/Paginas/NG-Publicados-prevalidadores-para-reporte-de-conciliacion-fiscal-AG-2025.aspx')]}],
       other: 'Form 120 is the separate annual transfer pricing information return. Its filing threshold can apply even if a transaction type falls below the local-report threshold.',
-      sources: [coLaw, coRules, coDecree, coCalendar, coHolidays]
+      sources: [coLaw, coRules, coDecree, coCalendar, coHolidays],
+      professional: 'The income tax return must be signed by a public accountant (contador público), or by the statutory auditor (revisor fiscal) where the company has one. Without that signature the return counts as not filed. The segmented financial information in the local report must also be certified by the revisor fiscal or a public accountant. This is a signature on the return and the figures, not an opinion on the pricing.',
+      professionalSources: [source('DIAN · Tax Statute, art. 596', 'https://www.dian.gov.co/impuestos/personas/RentaNaturales/2015/Herramientas/Paginas/Articulo596.aspx'), source('DIAN · Decree 2120/2017 (Decree 1625/2016, art. 1.2.2.2.1.5)', 'https://normograma.dian.gov.co/dian/compilacion/docs/decreto_2120_2017.htm')]
     },
     MX: {
       name: 'Mexico', since: '2022-01-01',
@@ -193,7 +197,9 @@
       filing: [{type: 'partial', detail: 'For taxpayers subject to ISSIF, the annual tax return includes the statement of tax situation with schedules for related-party transactions and information about them. The exact schedules depend on the taxpayer category.', sources: [mxCode, mxIssif]},
         {type: 'attestation', detail: 'The applicable ISSIF questionnaire asks whether the taxpayer holds the supporting documentation required by art. 76 IX. Follow the SAT instructions for a yes, no or inapplicable response.', sources: [mxCode, source('SAT · ISSIF questionnaire and response instructions', 'https://wwwmat.sat.gob.mx/cs/Satellite?blobcol=urldata&blobkey=id&blobtable=MungoBlobs&blobwhere=1461176417238&ssbinary=true#page=40')]}],
       other: 'The art. 76-A declarations are submitted independently. Article 76 X also requires the applicable related-party transaction information return by 15 May.',
-      sources: [mxLaw, mxCode]
+      sources: [mxLaw, mxCode],
+      professional: 'Large taxpayers (prior-year revenue above an indexed threshold, about MXN 2 billion for 2026 according to practitioner sources) and listed companies must have their financial statements audited for tax purposes by a registered public accountant (dictamen fiscal). The dictamen includes related-party annexes, and SAT can sanction the accountant. Other companies above a lower threshold may opt in. The local file and the ISSIF remain the taxpayer’s own.',
+      professionalSources: [mxCode]
     },
     PT: {
       name: 'Portugal', since: '2021-01-01',
@@ -235,12 +241,13 @@
     TR: {
       name: 'Türkiye', since: '2020-01-01',
       ordinaryReturnDue: trOrdinaryDue, returnDateSource: trReturn,
-      returnDateNote: 'The usual return deadline is the end of the fourth month after year-end. GİB extended the deadlines for calendar 2023 and 2024. Confirm any later notice or taxpayer-specific relief.',
+      returnDateNote: 'The usual return deadline is the end of the fourth month after year-end. The statute sets the 25th of that month; GİB moved filing to the month-end payment date under its power in Tax Procedure Law article 28 (repeated), in VUK Circular 115 from 1 April 2019. GİB extended the deadlines for calendar 2023 and 2024. Confirm any later notice or taxpayer-specific relief.',
       scope: 'Corporate income tax taxpayers generally document foreign related-party transactions. Large Taxpayers Office registrants also document domestic related dealings. Free-zone and foreign-branch dealings have special rules. For a partnership, confirm that the relevant entity is a Turkish corporate tax taxpayer. The master file applies to members of multinational groups if both prior-period assets and net sales reach TRY 500 million.',
       local: {kind: 'returnDue', detail: 'Prepare the annual transfer pricing report by the corporate income tax return deadline and provide it on request thereafter.'},
       master: text('End of the following accounting period', 'Prepare the general report by the end of the accounting period following the period covered. For successive calendar years this is 31 December of the following year. Provide it on request thereafter.'),
       filing: [{type: 'partial', detail: 'The annual corporate income tax return carries the applicable sections of Annex 3 on transfer pricing, controlled foreign companies and thin capitalisation. Report covered related parties, transaction amounts and pricing methods. The form has its own de minimis rule.'}],
-      sources: [trLaw, tr2023, tr2024]
+      sources: [trLaw, tr2023, tr2024],
+      professional: 'No outside sign-off is required. A sworn financial adviser (YMM) may certify the return (full certification), which is optional and makes the adviser jointly liable for tax lost through an incorrect certification.'
     },
     UA: {
       name: 'Ukraine', since: '2021-01-01',

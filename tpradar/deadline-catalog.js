@@ -169,6 +169,7 @@
       rows.push({title: other ? 'Other question on the return' : 'Income tax return', otherReturnQuestion: other,
         value: filing.value || categories[filing.type], detail: filing.detail, sources: filing.sources || sources});
     }
+    if (rule.professional) rows.push({title: 'Outside accountant or adviser', value: '', detail: rule.professional, sources: rule.professionalSources || sources});
     if (rule.other) rows.push({title: 'Separate annual filing', value: '', detail: rule.other, sources: rule.otherSources || sources});
     if (rule.request) rows.push({title: 'If the authority asks for records', disclosure: true, value: '',
       detail: rule.request, sources: rule.requestSources || sources});
