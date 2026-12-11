@@ -155,3 +155,8 @@ kbd{font:600 .74rem/1 var(--sans);border:1px solid #cfdad6;border-bottom-width:2
 .head-left-search .search-trigger kbd{margin-left:auto}
 @media(max-width:650px){.head-left-search .search-trigger{width:11rem}}
 @media(max-width:420px){.head-left-search .search-trigger{width:8.5rem}.head-left-search .search-trigger kbd{display:none}}
+/* Festive sound switch on the globe (24 December, 31 December and 1 January) */
+.festive-sound{position:absolute;top:.4rem;right:.4rem;display:inline-flex;align-items:center;gap:.4rem;padding:.35rem .7rem .35rem .55rem;border:1px solid #ffffff33;border-radius:999px;background:#0c2a2dcc;color:#e9f4ef;font:600 .8rem/1 var(--sans);cursor:pointer}
+.festive-sound:hover{background:#174245}
+.festive-sound svg{width:1.05rem;height:1.05rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.festive-sound[aria-pressed="true"]{border-color:#f3c969;color:#f3c969}
