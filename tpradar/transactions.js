@@ -5,7 +5,7 @@
   const SHOW = 8;
   const form = $('txn-form'), typeSel = $('txn-type'), aSel = $('txn-a'), bSel = $('txn-b');
   const status = $('txn-status'), results = $('txn-results');
-  let data;
+  let data, disputes = null;
 
   const name = code => (data.jurisdictions.find(j => j.code === code) || {name: {OECD: 'OECD', UN: 'United Nations', EU: 'European Union'}[code] || code}).name;
   const typeLabel = key => (data.types.find(t => t.key === key) || {}).label || key;
@@ -98,6 +98,28 @@
     return html + features(a, b, main) + '<ul class="txn-list">' + found.map(t => `<li><a class="txn-title" href="./${esc(t.page)}">${esc(t.t)}</a>${t.n ? '<div class="txn-meta"><span>Limited-scope agreement</span></div>' : ''}</li>`).join('') + '</ul></section>';
   }
 
+  // OECD MAP statistics per treaty partner (data/dispute-pairs.json): what each side reports about the other.
+  function mapCaseload(a, b) {
+    const side = (from, to) => {
+      const r = disputes?.pairs?.[from]?.[to];
+      if (!r) return null;
+      const n = v => v == null ? '–' : v.toLocaleString('en-GB');
+      const tp = r.tp, other = r.other;
+      const parts = [];
+      if (tp) parts.push(`${n(tp[3])} transfer pricing case${tp[3] === 1 ? '' : 's'} pending (${n(tp[1])} started, ${n(tp[2])} closed${tp[4] != null ? `, ${n(tp[4])} months on average to close` : ''})`);
+      if (other) parts.push(`${n(other[3])} other pending`);
+      return `${esc(name(from))} reports, for ${esc(r.y)}: ${esc(parts.join('; '))}. <a href="./dispute-stats.html?c=${from}">${esc(name(from))} statistics</a>`;
+    };
+    const same = (x, y) => x && y && x.y === y.y && JSON.stringify([x.tp, x.other]) === JSON.stringify([y.tp, y.other]);
+    // Both authorities usually report the same, matched figures for the pair; show them once.
+    const lines = same(disputes?.pairs?.[a]?.[b], disputes?.pairs?.[b]?.[a])
+      ? [side(a, b).replace(`${esc(name(a))} reports`, `${esc(name(a))} and ${esc(name(b))} both report`) +
+         ` · <a href="./dispute-stats.html?c=${b}">${esc(name(b))} statistics</a>`]
+      : [side(a, b), side(b, a)].filter(Boolean);
+    if (!lines.length) return '';
+    return lines.join('<br>') + '<br><span class="txn-ref">OECD MAP statistics, cases with this treaty partner. Jurisdictions list partners separately only where they have enough cases.</span>';
+  }
+
   // Dispute resolution at a glance: what the treaty text says, plus EU channels and APA programmes.
   const MLI_URL = 'https://www.oecd.org/en/data/tools/beps-mli-matching-database.html';
   function features(a, b, main) {
@@ -129,6 +151,8 @@
     const apa = c => data.apa[c] ? `${esc(name(c))}: ${esc(data.apa[c])}` : `${esc(name(c))}: not recorded`;
     if (data.apa[a] || data.apa[b])
       rows.push(['APA programmes', apa(a) + '<br>' + apa(b) + '<br><span class="txn-ref">A bilateral APA needs both authorities to take part. <a href="./?c=' + a + '&tab=authority">' + esc(name(a)) + '</a> · <a href="./?c=' + b + '&tab=authority">' + esc(name(b)) + '</a></span>']);
+    const caseload = mapCaseload(a, b);
+    if (caseload) rows.push(['MAP cases between the two', caseload]);
     if (!rows.length) return '';
     const mliSource = m ? ` MLI rows are derived from the OECD <a href="${MLI_URL}" rel="noopener" target="_blank">BEPS MLI Matching Database</a> (status as of ${esc(m.asOf)}): each side's choices on Articles 16, 17 and Part VI. Reservations that narrow the scope of arbitration and entry-into-effect dates for a given tax year are not shown; the MLI's text and each side's MLI position govern.` : '';
     const source = (f
@@ -181,6 +205,8 @@
   [typeSel, aSel, bSel].forEach(sel => sel.addEventListener('change', () => { if (typeSel.value && aSel.value && bSel.value) render(); }));
   $('txn-swap').addEventListener('click', () => { [aSel.value, bSel.value] = [bSel.value, aSel.value]; render(); });
 
+  fetch('./data/dispute-pairs.json').then(r => r.ok ? r.json() : null).catch(() => null)
+    .then(json => { disputes = json; if (disputes && data && typeSel.value && aSel.value && bSel.value) render(); });
   fetch('./data/transactions.json?v=' + (document.documentElement.dataset.v || '1'))
     .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(json => {

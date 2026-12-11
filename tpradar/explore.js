@@ -735,7 +735,7 @@
     const note = (await authorities)[code];
     if (selected !== code) return;
     panel.replaceChildren();
-    if (!note) { panel.append(el('p', 'empty', 'No tax authority note yet for this jurisdiction.')); return; }
+    if (!note) { panel.append(el('p', 'empty', 'No tax authority note yet for this jurisdiction.')); appendDisputeStats(panel, code); return; }
     const link = (href, text) => { const a = el('a', null, text); a.href = href; a.rel = 'noopener'; a.target = '_blank'; return a; };
     const wrap = el('div', 'authority');
     wrap.append(el('p', 'authority-summary', note.summary));
@@ -764,6 +764,41 @@
       (note.confidence === 'high' ? '' : ' Some points rest on secondary sources or could not be confirmed.') +
       ' Organisation, contacts and fees change: check the official pages before relying on this.'));
     panel.append(wrap);
+    appendDisputeStats(panel, code);
+  }
+
+  // Latest OECD APA/MAP figures for the selected jurisdiction, with a link to the statistics page.
+  let disputeStats = null;
+  async function appendDisputeStats(panel, code) {
+    disputeStats ||= fetch(ROOT + 'data/dispute-stats.json').then(r => r.ok ? r.json() : null).catch(() => null);
+    const stats = await disputeStats;
+    const j = stats?.jurisdictions?.[code];
+    if (!j || selected !== code || panel.dataset.code !== code) return;
+    const latest = obj => obj && stats.years.filter(y => obj[y]).at(-1);
+    const n = v => v == null ? '–' : v.toLocaleString('en-GB');
+    const lines = [];
+    const all = j.map?.all, mapYear = latest(all);
+    if (mapYear) {
+      const [, started, closed, end, months] = all[mapYear];
+      const tp = j.map?.tp?.[mapYear]?.[3];
+      lines.push(`MAP ${mapYear}: ${n(started)} cases started, ${n(closed)} closed, ${n(end)} pending at year end` +
+        (tp != null ? ` (${n(tp)} transfer pricing)` : '') + (months != null ? `; closed on average in ${n(months)} months.` : '.'));
+    }
+    const apaYear = latest(j.apa);
+    if (apaYear) {
+      const [, filed, concluded, end] = j.apa[apaYear];
+      lines.push(`Bilateral and multilateral APAs ${apaYear}: ${n(filed)} requested, ${n(concluded)} concluded, ${n(end)} pending.`);
+    }
+    if (!lines.length) return;
+    const box = el('div', 'authority-stats');
+    box.append(el('h3', null, 'APA & MAP statistics'));
+    for (const line of lines) box.append(el('p', null, line));
+    const more = el('a', null, 'All years, outcomes and treaty partners →');
+    more.href = ROOT + 'dispute-stats.html?c=' + code;
+    const p = el('p', 'authority-note', 'Source: OECD MAP and APA statistics. ');
+    p.append(more);
+    box.append(p);
+    panel.append(box);
   }
 
   function renderProfile(code) {

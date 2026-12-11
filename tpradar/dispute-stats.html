@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="APA and MAP statistics by jurisdiction, 2016 to 2025: mutual agreement procedure cases started, closed and pending, time to close and outcomes, advance pricing arrangements, from the OECD and the European Commission.">
+  <title>APA &amp; MAP statistics · TP Radar</title>
+  <link rel="icon" href="./assets/herr.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css?v=18">
+  <link rel="stylesheet" href="./key-numbers.css?v=3">
+  <link rel="stylesheet" href="./dispute-stats.css?v=3">
+  <script src="./search-index.js?v=1" defer></script>
+  <script src="./dispute-stats.js?v=3" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-head"><div class="wrap head-inner">
+    <a class="brand" href="./" aria-label="TP Radar home">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.2"/><path d="M25 16a9 9 0 1 1-9-9m5.2 9a5.2 5.2 0 1 1-5.2-5.2M16 16l9-10"/></svg>
+      <span>TP Radar</span>
+    </a>
+    <div class="head-tools"><form class="head-search" action="./library.html" role="search"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><label class="sr-only" for="site-q">Search the library</label><input id="site-q" type="search" name="q" placeholder="Search the library" autocomplete="off" maxlength="350"></form><details class="site-menu"><summary aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary><nav aria-label="Site"><a href="./library.html">Document library</a><a href="./changes.html">What’s new</a><a href="./treaties/">Tax treaties</a><a href="./calendar.html">Documentation calendar</a><a href="./deadlines.html">Deadline checker</a><a href="./compare.html">Compare countries</a><a href="./key-numbers.html">Key numbers</a><a href="./dispute-stats.html">APA &amp; MAP statistics</a><a href="./transactions.html">Transaction analyzer</a><a href="./oecd-profiles.html">OECD country profiles</a><hr><a id="index-link" href="./library.html?view=subjects">Subject index</a><a id="saved-link" href="./library.html?view=saved">Saved documents</a></nav></details></div><script src="./menu.js?v=1" defer></script>
+  </div></header>
+  <main id="content" tabindex="-1">
+    <section class="hero"><div class="wrap hero-inner">
+      <div class="hero-copy">
+        <h1>APA &amp; MAP statistics</h1>
+        <p>Mutual agreement procedure (MAP) cases started, closed and pending, how long they take and how they end, and advance pricing arrangements (APAs), as the tax administrations report them to the OECD and the European Commission. Compare all jurisdictions for one year, or pick a jurisdiction to see its figures since 2016.</p>
+        <form class="kn-controls" id="ds-controls" hidden>
+          <label><span>Year</span><select id="ds-year"></select></label>
+          <label><span>Cases</span><select id="ds-cat">
+            <option value="all">All MAP cases</option>
+            <option value="tp">Transfer pricing (attribution/allocation)</option>
+            <option value="other">Other cases</option>
+          </select></label>
+          <label><span>or jurisdiction</span><select id="ds-country"></select></label>
+        </form>
+      </div>
+    </div></section>
+    <noscript><p class="wrap state-note">Enable JavaScript to see the statistics.</p></noscript>
+    <div class="wrap kn-content">
+      <div class="kn-tools" id="ds-tools" hidden>
+        <label class="kn-filter" id="ds-filter-wrap"><span class="sr-only">Filter jurisdictions</span><input id="ds-filter" type="search" placeholder="Filter jurisdictions" autocomplete="off" maxlength="60"></label>
+        <button type="button" id="ds-back" hidden>All jurisdictions</button>
+        <button type="button" id="ds-copy">Copy link</button>
+        <button type="button" onclick="window.print()">Print or save as PDF</button>
+      </div>
+      <h2 class="kn-title" id="ds-title"></h2>
+      <p class="kn-summary" id="ds-summary" role="status"></p>
+      <div id="ds-view"></div>
+      <section class="kn-notes" id="ds-notes" hidden>
+        <h2>About these figures</h2>
+        <p><strong>MAP</strong> figures come from the OECD’s MAP statistics, which each jurisdiction reports under the common reporting framework agreed in the BEPS Action 14 peer review. Case counts combine cases started from 1 January 2016 and older cases still open. <strong>Transfer pricing</strong> cases are the OECD’s “attribution/allocation” cases (transfer pricing and attribution of profits to permanent establishments); everything else is “other”. The average time to close is the OECD’s figure for cases started from 2016 and closed in the year, in months. Where a jurisdiction reports figures per treaty partner, the busiest partners are listed; small partners are grouped under the de minimis rule.</p>
+        <p><strong>APA</strong> figures come from the OECD’s APA statistics, collected since reporting year 2023, and count bilateral and multilateral APAs only. The <strong>EU</strong> tables are the European Commission’s statistics for EU Member States: APAs (unilateral ones included), MAP cases under the EU Arbitration Convention, and disputes under the Dispute Resolution Directive (EU) 2017/1852. EU tables use their own definitions and are not comparable one for one with the OECD figures.</p>
+        <p>The figures were read by script from the published tables and checked against the tables’ own totals. Some jurisdictions restate earlier years in later reports; the figures shown are from the latest report held. Gaps mean the jurisdiction did not report the figure for that year. Each table links to its source.</p>
+        <p><strong>Credits and licences.</strong> OECD figures: OECD (2026), 2025 Mutual Agreement Procedure Statistics (with the 2025 APA statistics), <a href="https://www.oecd.org/en/data/datasets/mutual-agreement-procedure-statistics.html" rel="noopener">oecd.org/en/data/datasets/mutual-agreement-procedure-statistics.html</a> and the per-jurisdiction reports linked from each table (accessed on 11 December 2026), used under the <a href="https://www.oecd.org/en/about/terms-conditions.html" rel="noopener">OECD Terms and Conditions</a>. This is an adaptation of an original work by the OECD. The opinions expressed and arguments employed in this adaptation should not be reported as representing the official views of the OECD or of its Member countries. EU figures: © European Union, European Commission, Directorate-General for Taxation and Customs Union, statistics on APAs, the EU Arbitration Convention and the Dispute Resolution Directive (each table links to its source), licensed under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>. Changes made by TP Radar: figures re-tabulated by jurisdiction and year; EU APA totals add the separately printed EU and non-EU columns; text and notes in the source tables are not reproduced. Anyone reusing figures from this page should credit the OECD or the European Commission in the same way.</p>
+      </section>
+    </div>
+  </main>
+  <footer class="site-footer"><div class="wrap"><span>TP Radar</span><a href="./compare.html">Compare countries</a><a href="./key-numbers.html">Key numbers</a><a href="./transactions.html">Transaction analyzer</a><a href="./disclaimer.html">Disclaimer</a><a href="mailto:thomas@herr.net?subject=TP%20Radar">Provide Feedback</a><a href="https://www.herr.net/">Thomas Herr</a></div><p class="wrap site-disclaimer">Information only. Nothing on this site is legal or tax advice, and no responsibility is accepted for its content or use. <a href="./disclaimer.html">Read the disclaimer</a>.</p></footer>
+</body>
+</html>

@@ -1,0 +1,78 @@
+/* APA & MAP statistics page; builds on key-numbers.css (kn-* layout). */
+.ds-table{font-size:.9rem}
+.ds-table caption{text-align:left;font-weight:650;padding:.75rem .85rem .4rem;color:var(--ink)}
+.ds-table th.ds-num,.ds-table td.ds-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ds-table thead th.ds-group{text-align:center;color:var(--teal);font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;background:var(--soft);padding-block:.45rem}
+.ds-table td.ds-apa{background:#fafcfb}
+.ds-table .kn-head a{display:inline-flex;align-items:center;gap:.5rem;text-decoration:none}
+.ds-table .kn-head a:hover{text-decoration:underline}
+.ds-table img,.kn-title img{border:1px solid var(--line)}
+.ds-sort{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+.ds-sort:hover{color:var(--teal);text-decoration:underline}
+th[aria-sort] .ds-sort{color:var(--ink);font-weight:650}
+th[aria-sort=descending] .ds-sort::after{content:" ↓"}
+th[aria-sort=ascending] .ds-sort::after{content:" ↑"}
+.ds-up{color:#8a3b12}
+.ds-down{color:#176558}
+.ds-flat{color:var(--muted)}
+.ds-years th[scope=row]{font-weight:600}
+.ds-block{margin:1.4rem 0}
+.ds-block h3,.ds-eu-head{font-size:1.05rem;margin:0 0 .35rem}
+.ds-eu-head{font-family:var(--serif);font-weight:400;font-size:1.45rem;margin-top:2.2rem}
+.ds-source{font-size:.82rem;color:var(--muted);margin:.45rem 0 0}
+.ds-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:.8rem;margin:.6rem 0 1.4rem}
+.ds-tile{background:white;border:1px solid var(--line);border-radius:8px;padding:.8rem .95rem;display:flex;flex-direction:column;gap:.2rem}
+.ds-tile-label{font-size:.8rem;color:var(--muted)}
+.ds-tile strong{font-size:1.45rem;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
+.ds-tile-note{font-size:.8rem;color:var(--muted)}
+.ds-figure{margin:0 0 1.2rem;background:white;border:1px solid var(--line);border-radius:8px;padding:.85rem .95rem .5rem}
+.ds-figure figcaption{font-weight:650}
+.ds-legend{display:flex;gap:1.1rem;font-size:.83rem;color:var(--muted);margin:.3rem 0 .2rem}
+.ds-legend span,.ds-tip span{display:inline-flex;align-items:center;gap:.4rem}
+.ds-legend i,.ds-tip i{display:inline-block;width:.75rem;height:.75rem;border-radius:2px}
+.ds-plot{position:relative}
+.ds-chart{width:100%;height:auto;display:block;overflow:visible}
+.ds-grid{stroke:#e8eeeb;stroke-width:1}
+.ds-axis{font-size:11px;fill:var(--muted)}
+.ds-s1{fill:#00a083;background:#00a083}
+.ds-s2{fill:#f47230;background:#f47230}
+.ds-hit{fill:transparent}
+.ds-bar.on .ds-hit{fill:#17362c0d}
+.ds-tip{position:absolute;top:0;transform:translateX(-50%);background:white;border:1px solid #bdcfc6;border-radius:6px;box-shadow:0 5px 18px #17362c24;padding:.45rem .65rem;font-size:.8rem;display:flex;flex-direction:column;gap:.15rem;pointer-events:none;white-space:nowrap;color:var(--ink)}
+.ds-tip[hidden]{display:none}
+.ds-outcomes{list-style:none;margin:.5rem 0 0;padding:0;display:grid;gap:.4rem;max-width:52rem}
+.ds-outcomes li{display:grid;grid-template-columns:minmax(12rem,22rem) 1fr 6.5rem;gap:.7rem;align-items:center;font-size:.86rem}
+.ds-out-bar{height:.6rem;background:#eef3f1;border-radius:3px;overflow:hidden}
+.ds-out-bar i{display:block;height:100%;background:#00a083;border-radius:0 3px 3px 0}
+.ds-out-n{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+@media (max-width:640px){.ds-outcomes li{grid-template-columns:1fr 5.5rem}.ds-out-bar{display:none}}
+@media print{.ds-tip,.kn-tools{display:none!important}.ds-figure,.ds-block{break-inside:avoid}}
+/* Trend chart: selected jurisdictions over time */
+.ds-trend{margin:.4rem 0 2rem}
+.ds-trend h3,.ds-table-head{font-size:1.1rem;margin:0 0 .6rem}
+.ds-trend-controls{display:flex;flex-wrap:wrap;gap:.6rem 1.1rem;margin-bottom:.7rem}
+.ds-trend-controls label{display:flex;flex-direction:column;gap:.25rem;font-size:.8rem;color:var(--muted)}
+.ds-trend select{font:inherit;font-size:.92rem;color:var(--ink);background:white;border:1px solid var(--line);border-radius:6px;padding:.4rem .6rem}
+.ds-chips{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin-bottom:.9rem}
+.ds-chip{display:inline-flex;align-items:center;gap:.45rem;background:white;border:1px solid var(--line);border-radius:999px;padding:.25rem .35rem .25rem .7rem;font-size:.88rem}
+.ds-chip-x{font:inherit;border:0;background:none;color:var(--muted);cursor:pointer;padding:0 .35rem;font-size:1.05rem;line-height:1;border-radius:50%}
+.ds-chip-x:hover{color:var(--ink);background:var(--soft)}
+.ds-clear{font:inherit;font-size:.85rem;border:0;background:none;color:var(--teal);text-decoration:underline;cursor:pointer}
+.ds-key{display:inline-block;width:1rem;height:3px;border-radius:2px}
+.ds-trend-charts.two{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+@media (max-width:900px){.ds-trend-charts.two{grid-template-columns:1fr}}
+.ds-line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.ds-end-label{font-size:11.5px;fill:var(--ink)}
+.ds-hair{stroke:#9fb3ad;stroke-width:1}
+.ds-dot{stroke:white;stroke-width:2}
+.ds-trend-fig .ds-hit{fill:transparent;cursor:crosshair}
+.ds-table-head{margin-top:.5rem}
+/* Table selectors, moved under the chart (light background) */
+.ds-table-controls{display:flex;flex-wrap:wrap;align-items:end;gap:.8rem 1.2rem;margin:.2rem 0 .8rem}
+.ds-table-controls .kn-controls{gap:.6rem 1.1rem}
+.ds-table-controls .kn-controls label{color:var(--muted);font-size:.8rem;gap:.25rem}
+.ds-table-controls .kn-controls select{font-size:.92rem;min-width:13rem;border:1px solid var(--line);box-shadow:none;padding:.4rem .6rem;border-radius:6px}
+.ds-table-controls .kn-controls select:focus{outline:2px solid var(--teal);outline-offset:1px}
+.ds-table-controls .kn-filter input{font:inherit;font-size:.92rem;border:1px solid var(--line);border-radius:6px;padding:.4rem .7rem;min-width:14rem}
+.ds-table-controls .kn-filter[hidden]{display:none}
+.ds-table-controls label[hidden]{display:none}
