@@ -238,3 +238,9 @@ mark{background:#f6dfa2;color:inherit;border-radius:2px}
 @media print{.head-tools{display:none}}
 html{scrollbar-gutter:stable}
 .head-left-search{margin-right:-.15rem}
+
+.site-footer .site-disclaimer{min-height:0;display:block;margin:0 auto;padding:0 0 1rem;font-size:.78rem;line-height:1.45}
+.site-footer .site-disclaimer a{text-decoration:underline}
+.legal-text{max-width:46rem;padding-bottom:3rem}.legal-text h2{font-size:1.1rem;margin:1.6rem 0 .4rem}
+#type-filter{margin:0 0 1.2rem;padding:0 0 1.3rem;border-top:0;border-bottom:1px solid var(--line)}
+.topic-filter:not([hidden])+#type-filter{margin-top:1rem;padding-top:0}

@@ -7,7 +7,7 @@
   <meta name="description" content="Search transfer pricing legislation and tax authority guidance by country, subject, citation, or full text in English and the original language.">
   <title>TP Radar · Transfer pricing library</title>
   <link rel="icon" href="./assets/herr.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=17">
+  <link rel="stylesheet" href="./styles.css?v=18">
   <script src="./search-index.js?v=1" defer></script>
   <style>
     .guidelines-note{flex:1 1 100%;order:-1;background:#f6faf8;border:1px solid var(--line);border-left:3px solid var(--teal);border-radius:6px;padding:.65rem .9rem;font-size:.9rem;line-height:1.5}
@@ -77,8 +77,8 @@
           </div>
           <div id="filter-body">
             <div id="topic-filter" class="type-filter topic-filter" hidden><label for="topic">Subject</label><div class="select-wrap"><select id="topic"><option value="">All subjects</option></select><svg class="icon small" aria-hidden="true"><use href="#i-down"></use></svg></div></div>
+            <div class="type-filter" id="type-filter"><label for="type">Document type</label><div class="select-wrap"><select id="type"><option value="">All document types</option></select><svg class="icon small" aria-hidden="true"><use href="#i-down"></use></svg></div></div>
             <fieldset class="countries"><legend>Jurisdiction or organisation</legend><div id="countries"></div></fieldset>
-            <div class="type-filter"><label for="type">Document type</label><div class="select-wrap"><select id="type"><option value="">All document types</option></select><svg class="icon small" aria-hidden="true"><use href="#i-down"></use></svg></div></div>
             <div class="type-filter" id="partner-filter" hidden><label for="partner">Treaty partner</label><div class="select-wrap"><select id="partner"><option value="">All treaty partners</option></select><svg class="icon small" aria-hidden="true"><use href="#i-down"></use></svg></div></div>
             <div class="type-filter" id="series-filter" hidden><label for="series">Ruling series</label><div class="select-wrap"><select id="series"><option value="">All revenue rulings</option><option value="substantive">Substantive rulings and status actions</option><option value="rates">Monthly federal rates</option></select><svg class="icon small" aria-hidden="true"><use href="#i-down"></use></svg></div></div>
           </div>
@@ -121,6 +121,6 @@
     <article id="reader" class="reader wrap" hidden aria-labelledby="reader-title"></article>
     <noscript><div class="wrap state-note">Please enable JavaScript to search the TP Radar library.</div></noscript>
   </main>
-  <footer class="site-footer"><div class="wrap"><span>TP Radar</span><a href="./coverage.html?v=20261208-memos">Source coverage</a><a href="mailto:thomas@herr.net?subject=TP%20Radar">Provide Feedback</a><a href="https://www.herr.net/">Thomas Herr</a></div></footer>
+  <footer class="site-footer"><div class="wrap"><span>TP Radar</span><a href="./coverage.html?v=20261208-memos">Source coverage</a><a href="./disclaimer.html">Disclaimer</a><a href="mailto:thomas@herr.net?subject=TP%20Radar">Provide Feedback</a><a href="https://www.herr.net/">Thomas Herr</a></div><p class="wrap site-disclaimer">Information only. Nothing on this site is legal or tax advice, and no responsibility is accepted for its content or use. <a href="./disclaimer.html">Read the disclaimer</a>.</p></footer>
 </body>
 </html>
