@@ -19,9 +19,29 @@
   function item(doc) {
     const rel = doc.r === 'core' ? '<span class="txn-badge">Core</span>' : '<span class="txn-badge related">Related</span>';
     const other = doc.x.filter(t => t !== typeSel.value).map(typeLabel);
+    const earlier = doc.earlier || [];
+    const series = earlier.length ? `<details class="txn-earlier"><summary>${earlier.length} earlier edition${earlier.length > 1 ? 's' : ''}</summary><ul>` +
+      earlier.map(e => `<li><a href="./library.html?doc=${encodeURIComponent(e.id)}">${esc(e.t)}</a></li>`).join('') + '</ul></details>' : '';
     return `<li><a class="txn-title" href="./library.html?doc=${encodeURIComponent(doc.id)}">${esc(doc.t)}</a>
-      <div class="txn-meta">${rel}<span>${esc(doc.k)}</span>${doc.ci && doc.ci !== doc.t ? `<span>${esc(doc.ci)}</span>` : ''}${doc.d ? `<span>${esc(fmtDate(doc.d))}</span>` : ''}${other.length ? `<span>Also: ${esc(other.join(', '))}</span>` : ''}</div>
-      ${doc.u ? `<p>${esc(doc.u)}</p>` : ''}</li>`;
+      <div class="txn-meta">${rel}${doc.sr ? `<span>Latest in series: ${esc(doc.sr)}</span>` : `<span>${esc(doc.k)}</span>`}${doc.ci && doc.ci !== doc.t ? `<span>${esc(doc.ci)}</span>` : ''}${doc.d ? `<span>${esc(fmtDate(doc.d))}</span>` : ''}${other.length ? `<span>Also: ${esc(other.join(', '))}</span>` : ''}${aged(doc) ? `<span class="txn-aged">Issued ${esc(doc.d.slice(0, 4))}: check it still applies</span>` : ''}</div>
+      ${doc.u ? `<p>${esc(doc.u)}</p>` : ''}${series}</li>`;
+  }
+
+  // Keep one entry per recurring series (the newest), with the older editions attached to it.
+  const newest = (a, b) => (b.d || '').localeCompare(a.d || '') || b.t.localeCompare(a.t, 'en', {numeric: true});
+  function collapse(docs) {
+    const groups = new Map();
+    docs.filter(d => d.sr).forEach(d => groups.set(d.sr, [...(groups.get(d.sr) || []), d]));
+    const lead = new Map([...groups].map(([name, members]) => {
+      const [first, ...rest] = [...members].sort(newest);
+      return [name, {...first, earlier: rest}];
+    }));
+    const out = [];
+    for (const d of docs) {
+      if (!d.sr) out.push(d);
+      else if (lead.has(d.sr)) { out.push(lead.get(d.sr)); lead.delete(d.sr); }
+    }
+    return out;
   }
 
   function list(docs, id) {
@@ -41,21 +61,29 @@
     cost_sharing: /cost.?sharing|cost contribution|kostenumlage|cca\b|buy-in/i,
     loans: /loan|financ|interest|darlehen|zins|prêt|intérêt|préstamo|interes|thin cap|cash pool/i,
     guarantees: /guarant|bürgschaft|garant|financ/i};
+  // Guidance issued more than 15 years ago without a recorded status may no longer apply (laws are consolidated, so exempt).
+  const cutoff = `${new Date().getFullYear() - 15}-01-01`;
+  const aged = doc => doc.d && doc.d < cutoff && !/statute|regulation|ordinance|law|treaty/i.test(doc.k) ? 1 : 0;
   const named = (doc, type) => TITLE_WORDS[type].test(doc.t + ' ' + doc.ci) ? 0 : 1;
-  // Title names the type, then core before related, then documents focused on fewer types, then newest.
-  const rank = type => (a, b) => named(a, type) - named(b, type) || (a.r === 'core' ? 0 : 1) - (b.r === 'core' ? 0 : 1) ||
+  // Recent before old, then title names the type, then core before related, then documents focused on fewer types, then newest.
+  const rank = type => (a, b) => aged(a) - aged(b) || named(a, type) - named(b, type) || (a.r === 'core' ? 0 : 1) - (b.r === 'core' ? 0 : 1) ||
     Math.min(a.x.length, 4) - Math.min(b.x.length, 4) || (b.d || '').localeCompare(a.d || '') ||
     b.t.localeCompare(a.t, 'en', {numeric: true});
 
   function section(title, sub, codes, type, key) {
-    const docs = data.documents.filter(d => codes.includes(d.c));
-    const specific = docs.filter(d => d.x.includes(type)).sort(rank(type));
-    const general = docs.filter(d => d.s === 'general' && !d.x.includes(type)).sort(rank(type));
+    const docs = data.documents.filter(d => codes.includes(d.c) && d.k !== 'Treaty');  // treaties have their own section
+    const rules = docs.filter(d => !d.j), rulings = docs.filter(d => d.j);
+    const specific = collapse(rules.filter(d => d.x.includes(type)).sort(rank(type)));
+    const general = collapse(rules.filter(d => d.s === 'general' && !d.x.includes(type)).sort(rank(type)));
+    const cases = collapse(rulings.filter(d => d.x.includes(type)).sort(rank(type)));
     let html = `<section class="txn-section"><h2>${esc(title)}</h2><p class="txn-sub">${sub}</p>`;
     html += specific.length ? list(specific, key + '-s')
-      : `<p class="txn-none">No documents in TP Radar deal specifically with ${esc(typeLabel(type).toLowerCase())}.</p>`;
+      : `<p class="txn-none">No laws or guidance in TP Radar deal specifically with ${esc(typeLabel(type).toLowerCase())}.</p>`;
     if (general.length) {
       html += `<details class="txn-general"><summary>General transfer pricing rules (${general.length})</summary>${list(general, key + '-g')}</details>`;
+    }
+    if (cases.length) {
+      html += `<details class="txn-general"><summary>Rulings and case examples (${cases.length})</summary><p class="txn-sub">Advance pricing agreement summaries, advice memoranda and rulings on individual taxpayers’ facts.</p>${list(cases, key + '-r')}</details>`;
     }
     return html + '</section>';
   }
@@ -89,7 +117,8 @@
     status.textContent = '';
     const orgs = ['OECD', 'UN'].concat(data.eu.includes(a) || data.eu.includes(b) ? ['EU'] : []);
     results.innerHTML =
-      `<p class="txn-summary"><strong>${esc(typeLabel(type))}</strong> between <strong>${esc(name(a))}</strong> and <strong>${esc(name(b))}</strong></p>` +
+      `<p class="txn-summary"><strong>${esc(typeLabel(type))}</strong> between <strong>${esc(name(a))}</strong> and <strong>${esc(name(b))}</strong>, assuming a current transaction</p>` +
+      `<p class="txn-current">Documents recorded as superseded, revoked or obsolete, and earlier editions of guidance, are left out. Recurring rate notices show only the latest edition. Older guidance without a recorded status is marked: confirm it still applies before relying on it.</p>` +
       section(name(a), `Domestic law and tax authority guidance of ${esc(name(a))}.`, [a], type, 'a') +
       section(name(b), `Domestic law and tax authority guidance of ${esc(name(b))}.`, [b], type, 'b') +
       treaty(a, b) +
