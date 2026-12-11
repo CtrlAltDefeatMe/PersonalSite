@@ -1,0 +1,129 @@
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const SHOW = 8;
+  const form = $('txn-form'), typeSel = $('txn-type'), aSel = $('txn-a'), bSel = $('txn-b');
+  const status = $('txn-status'), results = $('txn-results');
+  let data;
+
+  const name = code => (data.jurisdictions.find(j => j.code === code) || {name: {OECD: 'OECD', UN: 'United Nations', EU: 'European Union'}[code] || code}).name;
+  const typeLabel = key => (data.types.find(t => t.key === key) || {}).label || key;
+  const fmtDate = d => {
+    if (!d) return '';
+    const parts = d.split('-');
+    if (parts.length < 3) return parts[0];
+    return new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
+  };
+
+  function item(doc) {
+    const rel = doc.r === 'core' ? '<span class="txn-badge">Core</span>' : '<span class="txn-badge related">Related</span>';
+    const other = doc.x.filter(t => t !== typeSel.value).map(typeLabel);
+    return `<li><a class="txn-title" href="./library.html?doc=${encodeURIComponent(doc.id)}">${esc(doc.t)}</a>
+      <div class="txn-meta">${rel}<span>${esc(doc.k)}</span>${doc.ci && doc.ci !== doc.t ? `<span>${esc(doc.ci)}</span>` : ''}${doc.d ? `<span>${esc(fmtDate(doc.d))}</span>` : ''}${other.length ? `<span>Also: ${esc(other.join(', '))}</span>` : ''}</div>
+      ${doc.u ? `<p>${esc(doc.u)}</p>` : ''}</li>`;
+  }
+
+  function list(docs, id) {
+    if (!docs.length) return '';
+    const first = docs.slice(0, SHOW).map(item).join('');
+    const rest = docs.slice(SHOW).map(item).join('');
+    return `<ul class="txn-list" id="${id}">${first}${rest ? `<template>${rest}</template>` : ''}</ul>` +
+      (rest ? `<button type="button" class="txn-more" data-list="${id}">Show ${docs.length - SHOW} more</button>` : '');
+  }
+
+  // Words in a title or citation that show a document is about the chosen type (several languages).
+  const TITLE_WORDS = {
+    tangible_goods: /goods|distribut|manufactur|commodit|maquila|toll|inventor|waren|marchandises|mercanc|bienes/i,
+    intangible_license: /intangib|licen[cs]|royalt|immateri|incorporel|intangibles|regalía|lizenz/i,
+    intangible_sale: /intangib|restructur|funktionsverlagerung|hard-to-value|immateri|transfer of functions/i,
+    services: /service|dienstleist|prestations?|servicios|serviços|management fee/i,
+    cost_sharing: /cost.?sharing|cost contribution|kostenumlage|cca\b|buy-in/i,
+    loans: /loan|financ|interest|darlehen|zins|prêt|intérêt|préstamo|interes|thin cap|cash pool/i,
+    guarantees: /guarant|bürgschaft|garant|financ/i};
+  const named = (doc, type) => TITLE_WORDS[type].test(doc.t + ' ' + doc.ci) ? 0 : 1;
+  // Title names the type, then core before related, then documents focused on fewer types, then newest.
+  const rank = type => (a, b) => named(a, type) - named(b, type) || (a.r === 'core' ? 0 : 1) - (b.r === 'core' ? 0 : 1) ||
+    Math.min(a.x.length, 4) - Math.min(b.x.length, 4) || (b.d || '').localeCompare(a.d || '') ||
+    b.t.localeCompare(a.t, 'en', {numeric: true});
+
+  function section(title, sub, codes, type, key) {
+    const docs = data.documents.filter(d => codes.includes(d.c));
+    const specific = docs.filter(d => d.x.includes(type)).sort(rank(type));
+    const general = docs.filter(d => d.s === 'general' && !d.x.includes(type)).sort(rank(type));
+    let html = `<section class="txn-section"><h2>${esc(title)}</h2><p class="txn-sub">${sub}</p>`;
+    html += specific.length ? list(specific, key + '-s')
+      : `<p class="txn-none">No documents in TP Radar deal specifically with ${esc(typeLabel(type).toLowerCase())}.</p>`;
+    if (general.length) {
+      html += `<details class="txn-general"><summary>General transfer pricing rules (${general.length})</summary>${list(general, key + '-g')}</details>`;
+    }
+    return html + '</section>';
+  }
+
+  function treaty(a, b) {
+    const pair = [a, b].sort().join();
+    // Income tax treaties first; shipping, air transport and information-exchange agreements after.
+    const found = data.treaties.filter(t => t.p.join() === pair).sort((x, y) => x.n - y.n || x.t.localeCompare(y.t));
+    let html = `<section class="txn-section"><h2>Tax treaty</h2><p class="txn-sub">Article 9 (associated enterprises) and the mutual agreement article govern corresponding adjustments and dispute resolution between ${esc(name(a))} and ${esc(name(b))}.</p>`;
+    if (!found.length) return html + `<p class="txn-none">TP Radar has no treaty between ${esc(name(a))} and ${esc(name(b))}. There may be none, or it is not yet collected.</p></section>`;
+    return html + '<ul class="txn-list">' + found.map(t => `<li><a class="txn-title" href="./${esc(t.page)}">${esc(t.t)}</a>${t.n ? '<div class="txn-meta"><span>Limited-scope agreement</span></div>' : ''}</li>`).join('') + '</ul></section>';
+  }
+
+  function profiles(a, b, type) {
+    const keys = data.profileKeys[type] || [];
+    const have = [a, b].filter(c => data.profiles[c]);
+    if (!keys.length || !have.length) return '';
+    const head = have.map(c => `<th>${esc(name(c))} <span class="txn-meta">(${esc(data.profiles[c].period)})</span></th>`).join('');
+    const rows = keys.map(k => `<tr><td>${esc(data.profileLabels[k] || k)}</td>${have.map(c => {
+      const ans = data.profiles[c].a[k];
+      return `<td>${ans ? `<a href="${esc(data.profiles[c].url)}#page=${ans.page}">${esc(ans.value)}</a>` : '–'}</td>`;
+    }).join('')}</tr>`).join('');
+    return `<section class="txn-section"><h2>OECD country profiles</h2><p class="txn-sub">What each jurisdiction told the OECD. Answers may predate newer rules listed above. <a href="./compare.html?c=${have.join(',')}">Compare in full</a></p>
+      <table class="txn-profile"><thead><tr><th>Question</th>${head}</tr></thead><tbody>${rows}</tbody></table></section>`;
+  }
+
+  function render() {
+    const type = typeSel.value, a = aSel.value, b = bSel.value;
+    if (!type || !a || !b) { results.innerHTML = ''; status.textContent = 'Choose a transaction type and two jurisdictions.'; return; }
+    if (a === b) { results.innerHTML = ''; status.textContent = 'Choose two different jurisdictions.'; return; }
+    status.textContent = '';
+    const orgs = ['OECD', 'UN'].concat(data.eu.includes(a) || data.eu.includes(b) ? ['EU'] : []);
+    results.innerHTML =
+      `<p class="txn-summary"><strong>${esc(typeLabel(type))}</strong> between <strong>${esc(name(a))}</strong> and <strong>${esc(name(b))}</strong></p>` +
+      section(name(a), `Domestic law and tax authority guidance of ${esc(name(a))}.`, [a], type, 'a') +
+      section(name(b), `Domestic law and tax authority guidance of ${esc(name(b))}.`, [b], type, 'b') +
+      treaty(a, b) +
+      section('International guidance', orgs.includes('EU') ? 'OECD, United Nations and EU material.' : 'OECD and United Nations material.', orgs, type, 'i') +
+      profiles(a, b, type);
+    const url = new URL(location.href);
+    url.search = new URLSearchParams({type, a, b}).toString();
+    history.replaceState(null, '', url);
+    document.title = `${typeLabel(type)}: ${name(a)} – ${name(b)} · TP Radar`;
+  }
+
+  results.addEventListener('click', event => {
+    const button = event.target.closest('.txn-more');
+    if (!button) return;
+    const ul = $(button.dataset.list), tpl = ul.querySelector('template');
+    ul.append(tpl.content); tpl.remove(); button.remove();
+  });
+  form.addEventListener('submit', event => { event.preventDefault(); render(); });
+  [typeSel, aSel, bSel].forEach(sel => sel.addEventListener('change', () => { if (typeSel.value && aSel.value && bSel.value) render(); }));
+  $('txn-swap').addEventListener('click', () => { [aSel.value, bSel.value] = [bSel.value, aSel.value]; render(); });
+
+  fetch('./data/transactions.json?v=' + (document.documentElement.dataset.v || '1'))
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(json => {
+      data = json;
+      typeSel.insertAdjacentHTML('beforeend', data.types.map(t => `<option value="${t.key}">${esc(t.label)}</option>`).join(''));
+      const opts = data.jurisdictions.map(j => `<option value="${j.code}">${esc(j.name)}</option>`).join('');
+      aSel.insertAdjacentHTML('beforeend', opts); bSel.insertAdjacentHTML('beforeend', opts);
+      const p = new URLSearchParams(location.search);
+      const valid = (sel, v) => [...sel.options].some(o => o.value === v) ? v : '';
+      typeSel.value = valid(typeSel, p.get('type') || ''); aSel.value = valid(aSel, (p.get('a') || '').toUpperCase());
+      bSel.value = valid(bSel, (p.get('b') || '').toUpperCase());
+      form.hidden = false;
+      render();
+    })
+    .catch(() => { status.textContent = 'The transaction data could not be loaded. Please reload the page.'; });
+})();

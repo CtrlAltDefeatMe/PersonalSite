@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" data-v="13ade4fc30ef">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Pick a type of controlled transaction and the two jurisdictions involved to see the transfer pricing rules, treaty and guidance likely to apply.">
+  <title>Transaction analyzer · TP Radar</title>
+  <link rel="icon" href="./assets/herr.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css?v=18">
+  <link rel="stylesheet" href="./transactions.css?v=2">
+  <script src="./transactions.js?v=4" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-head"><div class="wrap head-inner">
+    <a class="brand" href="./" aria-label="TP Radar home"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.2"/><path d="M25 16a9 9 0 1 1-9-9m5.2 9a5.2 5.2 0 1 1-5.2-5.2M16 16l9-10"/></svg><span>TP Radar</span></a>
+    <div class="head-tools"><form class="head-search" action="./library.html" role="search"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><label class="sr-only" for="site-q">Search the library</label><input id="site-q" type="search" name="q" placeholder="Search the library" autocomplete="off" maxlength="350"></form><details class="site-menu"><summary aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary><nav aria-label="Site"><a href="./library.html">Document library</a><a href="./treaties/">Tax treaties</a><a href="./calendar.html">Documentation calendar</a><a href="./deadlines.html">Deadline checker</a><a href="./compare.html">Compare countries</a><a href="./transactions.html">Transaction analyzer</a><a href="./oecd-profiles.html">OECD country profiles</a><hr><a id="index-link" href="./library.html?view=subjects">Subject index</a><a id="saved-link" href="./library.html?view=saved">Saved documents</a></nav></details></div><script src="./menu.js?v=1" defer></script>
+  </div></header>
+  <main id="content" tabindex="-1">
+    <section class="hero"><div class="wrap hero-inner"><div class="hero-copy">
+      <h1>Transaction analyzer</h1>
+      <p>Choose a type of controlled transaction and the two jurisdictions involved. TP Radar lists the domestic rules, the tax treaty and the international guidance likely to apply.</p>
+      <form class="txn-form" id="txn-form" hidden>
+        <label>Transaction<select id="txn-type" required><option value="">Choose a type</option></select></label>
+        <label>First jurisdiction<select id="txn-a" required><option value="">Choose</option></select></label>
+        <button type="button" class="txn-swap" id="txn-swap" aria-label="Swap jurisdictions" title="Swap jurisdictions">⇄</button>
+        <label>Second jurisdiction<select id="txn-b" required><option value="">Choose</option></select></label>
+        <button type="submit">Analyze</button>
+      </form>
+    </div></div></section>
+    <noscript><p class="wrap state-note">Enable JavaScript to use the transaction analyzer.</p></noscript>
+    <div class="wrap index-content txn-content">
+      <p class="state-note" id="txn-status" role="status">Loading…</p>
+      <div id="txn-results"></div>
+      <section class="txn-about">
+        <h2>About these results</h2>
+        <p>Documents are matched to transaction types by automated tagging of their text and may be incomplete or wrongly matched. Each jurisdiction’s general transfer pricing rules apply to every transaction type and are listed separately. Treaties are matched by their two parties. Always check the official source; see the <a href="./disclaimer.html">disclaimer</a>.</p>
+      </section>
+    </div>
+  </main>
+  <footer class="site-footer"><div class="wrap"><span>TP Radar</span><a href="./library.html">Document library</a><a href="./compare.html">Compare countries</a><a href="./disclaimer.html">Disclaimer</a><a href="mailto:thomas@herr.net?subject=TP%20Radar">Provide Feedback</a><a href="https://www.herr.net/">Thomas Herr</a></div><p class="wrap site-disclaimer">Information only. Nothing on this site is legal or tax advice, and no responsibility is accepted for its content or use. <a href="./disclaimer.html">Read the disclaimer</a>.</p></footer>
+</body>
+</html>
