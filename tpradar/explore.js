@@ -468,11 +468,11 @@
     if (audio?.state === 'suspended') audio.resume();
     return audio;
   }
-  // Santa's voice is a recorded clip (generated with OpenAI text-to-speech for TP Radar).
+  // Santa's voice is a recorded clip (supplied by Thomas).
   let santaClip = null;
   function hoHoHo() {
     if (!soundOn) return;
-    if (!santaClip) { santaClip = new Audio('./assets/sounds/santa.mp3?v=2'); santaClip.preload = 'auto'; santaClip.volume = .85; }
+    if (!santaClip) { santaClip = new Audio('./assets/sounds/santa.mp3?v=3'); santaClip.preload = 'auto'; santaClip.volume = .85; }
     santaClip.currentTime = 0;
     santaClip.play().catch(chuckle);
   }
