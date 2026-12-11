@@ -1,0 +1,28 @@
+.ch-controls{display:flex;flex-wrap:wrap;gap:.8rem 1.2rem;align-items:end}
+.ch-controls[hidden],.ch-notes[hidden]{display:none}
+.ch-controls label{display:flex;flex-direction:column;gap:.3rem;font-size:.85rem;color:#ccded9}
+.ch-controls select{font:inherit;font-size:1rem;color:var(--ink);background:white;border:0;border-radius:7px;padding:.6rem .8rem;min-width:14rem;max-width:100%;box-shadow:0 4px 16px #001c2033}
+.ch-controls select:focus{outline:3px solid #81d6bd;outline-offset:3px}
+.ch-rss{display:inline-flex;align-items:center;gap:.4rem;color:white;font-weight:600;padding:.6rem .2rem;text-decoration:none}
+.ch-rss svg{width:1.15rem;height:1.15rem;fill:none;stroke:#f3a25a;stroke-width:2.4;stroke-linecap:round}
+.ch-rss:hover span{text-decoration:underline}
+.ch-content{padding-block:1.4rem 3rem;max-width:56rem}
+.ch-status{color:var(--muted);font-size:.9rem;margin:0 0 1.2rem;line-height:1.5}
+.ch-month{font-family:var(--serif);font-weight:400;font-size:1.45rem;margin:1.8rem 0 .6rem;padding-bottom:.3rem;border-bottom:1px solid var(--line)}
+.ch-item{padding:.95rem 0;border-bottom:1px solid var(--line)}
+.ch-meta{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .7rem;font-size:.82rem;color:var(--muted)}
+.ch-meta img{height:.85rem;width:auto;border:1px solid var(--line);vertical-align:-1px;margin-right:.3rem}
+.ch-country{font-weight:600;color:var(--ink)}
+.ch-kind{font-weight:600;color:#176558}
+.ch-kind.revised{color:#7a5a00}
+.ch-kind.version{color:#3f5a80}
+.ch-title{display:block;font-size:1.06rem;font-weight:600;margin:.3rem 0 .15rem;line-height:1.35}
+.ch-sub{font-size:.84rem;color:var(--muted)}
+.ch-summary{margin:.4rem 0 0;font-size:.9rem;line-height:1.5}
+.ch-group-list{margin:.45rem 0 0;padding-left:1.1rem;font-size:.92rem;line-height:1.55}
+.ch-group-list .ch-sub{margin-left:.3rem}
+.ch-more{display:block;margin:1.4rem auto 0;font:inherit;border:1px solid var(--line);background:white;color:var(--ink);padding:.55rem 1rem;border-radius:6px;cursor:pointer}
+.ch-more:hover{border-color:var(--teal)}
+.ch-notes{margin-top:2.2rem;font-size:.88rem;color:var(--muted);line-height:1.55}
+.ch-notes h2{font-size:1rem;color:var(--ink);margin:0 0 .5rem}
+@media(max-width:650px){.ch-controls select{min-width:0;width:100%}.ch-controls label{width:100%}.ch-title{font-size:1rem}}
