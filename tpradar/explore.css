@@ -150,3 +150,8 @@ kbd{font:600 .74rem/1 var(--sans);border:1px solid #cfdad6;border-bottom-width:2
 .switch input:checked + .track::after{transform:translateX(1rem)}
 .switch input:focus-visible + .track{outline:2px solid #fff;outline-offset:2px}
 .toggle.off{opacity:.45}
+/* Front page: the search button looks like the search box on other pages */
+.head-left-search .search-trigger{width:15rem;height:2.4rem;justify-content:flex-start;color:#718083;font-weight:450;cursor:text}
+.head-left-search .search-trigger kbd{margin-left:auto}
+@media(max-width:650px){.head-left-search .search-trigger{width:11rem}}
+@media(max-width:420px){.head-left-search .search-trigger{width:8.5rem}.head-left-search .search-trigger kbd{display:none}}

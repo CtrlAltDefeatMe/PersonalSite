@@ -212,3 +212,29 @@ mark{background:#f6dfa2;color:inherit;border-radius:2px}
 .copy-fallback{display:block;width:100%;min-height:5rem;margin:.5rem 0;font:inherit;font-size:.82rem}
 .saved-missing{margin:.3rem 0 0;color:var(--muted);font-size:.85rem}
 #collection-contents .plain-btn{display:inline-flex;align-items:center;gap:.4rem;font-size:.85rem}
+/* Site header: search box and menu, top right on every page */
+.head-inner{gap:.75rem}
+.head-tools{display:flex;align-items:center;gap:.6rem;margin-left:auto}
+.head-left-search{margin-left:auto}
+.head-left-search+.head-tools{margin-left:0}
+.head-search{position:relative;display:flex;align-items:center;margin:0}
+.head-search .icon{position:absolute;left:.65rem;width:1rem;height:1rem;color:#718083;pointer-events:none;fill:none;stroke:currentColor;stroke-width:2}
+.head-search input{width:15rem;height:2.4rem;border:1px solid var(--line);border-radius:7px;padding:0 .7rem 0 2.1rem;font:inherit;font-size:.92rem;color:var(--ink);background:#fff}
+.head-search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+.site-menu{position:relative;flex-shrink:0}
+.site-menu summary{list-style:none;cursor:pointer;display:grid;place-items:center;width:2.4rem;height:2.4rem;border:1px solid var(--line);border-radius:7px;color:var(--ink);background:#fff}
+.site-menu summary::-webkit-details-marker{display:none}
+.site-menu summary svg{width:1.3rem;height:1.3rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.site-menu summary:hover,.site-menu[open] summary{background:var(--soft);border-color:#a9c2ba}
+.site-menu summary:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.site-menu nav{position:absolute;right:0;top:calc(100% + .45rem);z-index:1000;min-width:15.5rem;display:flex;flex-direction:column;padding:.4rem;background:#fff;border:1px solid var(--line);border-radius:9px;box-shadow:0 12px 32px rgba(20,45,40,.16)}
+.site-menu nav a{padding:.6rem .8rem;border-radius:6px;color:var(--ink);text-decoration:none;font-size:.95rem;font-weight:600;white-space:nowrap}
+.site-menu nav a:hover,.site-menu nav a[aria-current="page"]{background:var(--soft);color:var(--teal)}
+.site-menu nav a[hidden]{display:none}
+.site-menu nav hr{border:0;border-top:1px solid var(--line);margin:.3rem .5rem}
+.site-footer .wrap{gap:1rem;flex-wrap:wrap}
+@media(max-width:650px){.head-search input{width:11rem}}
+@media(max-width:420px){.head-search input{width:8.5rem;font-size:.88rem}}
+@media print{.head-tools{display:none}}
+html{scrollbar-gutter:stable}
+.head-left-search{margin-right:-.15rem}

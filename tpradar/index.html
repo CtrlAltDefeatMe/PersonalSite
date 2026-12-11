@@ -14,8 +14,8 @@
     })();
   </script>
   <link rel="icon" href="./assets/herr.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=16">
-  <link rel="stylesheet" href="./explore.css?v=3">
+  <link rel="stylesheet" href="./styles.css?v=17">
+  <link rel="stylesheet" href="./explore.css?v=4">
   <script src="./vendor/d3.v7.9.0.min.js?v=1" defer></script>
   <script src="./vendor/topojson-client.v3.1.0.min.js?v=1" defer></script>
   <script src="./search-index.js?v=1" defer></script>
@@ -47,14 +47,10 @@
         </svg>
         <span>TP Radar</span>
       </a>
-      <nav class="head-nav" aria-label="Site">
-        <button type="button" class="search-trigger" id="open-search">
+      <div class="head-left-search"><button type="button" class="search-trigger" id="open-search">
           <svg class="icon small" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
           <span>Search</span><kbd id="search-kbd">⌘K</kbd>
-        </button>
-        <a class="index-link" href="./library.html">Document library</a>
-        <a class="index-link feedback-link" href="mailto:thomas@herr.net?subject=TP%20Radar">Provide Feedback</a>
-      </nav>
+        </button></div><div class="head-tools"><details class="site-menu"><summary aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary><nav aria-label="Site"><a href="./library.html">Document library</a><a href="./treaties/">Tax treaties</a><a href="./calendar.html">Documentation calendar</a><a href="./deadlines.html">Deadline checker</a><a href="./compare.html">Compare countries</a><a href="./oecd-profiles.html">OECD country profiles</a><hr><a id="index-link" href="./library.html?view=subjects">Subject index</a><a id="saved-link" href="./library.html?view=saved">Saved documents</a></nav></details></div><script src="./menu.js?v=1" defer></script>
     </div>
   </header>
 
@@ -115,7 +111,7 @@
       </div>
     </section>
   </main>
-  <footer class="site-footer"><div class="wrap"><span>TP Radar</span><a href="./library.html">Document library</a><a href="./deadlines.html">Deadline checker</a><a href="./calendar.html">Documentation calendar</a><a href="./treaties/">Tax treaties</a><a href="./oecd-profiles.html">OECD country profiles</a><a href="./compare.html">Compare countries</a><a href="./coverage.html">Source coverage</a><a href="https://www.herr.net/">Thomas Herr</a></div></footer>
+  <footer class="site-footer"><div class="wrap"><span>TP Radar</span><a href="./library.html">Document library</a><a href="./deadlines.html">Deadline checker</a><a href="./calendar.html">Documentation calendar</a><a href="./treaties/">Tax treaties</a><a href="./oecd-profiles.html">OECD country profiles</a><a href="./compare.html">Compare countries</a><a href="./coverage.html">Source coverage</a><a href="mailto:thomas@herr.net?subject=TP%20Radar">Provide Feedback</a><a href="https://www.herr.net/">Thomas Herr</a></div></footer>
 
   <dialog id="search" aria-labelledby="search-title">
     <form method="dialog" class="search-form" id="search-form">

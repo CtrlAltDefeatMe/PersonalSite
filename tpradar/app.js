@@ -78,7 +78,7 @@ function storeSaved() {
 function updateSavedLink() {
   const link = $('saved-link');
   if (!link) return;
-  link.textContent = saved.length ? 'Saved (' + saved.length + ')' : 'Saved';
+  link.textContent = saved.length ? 'Saved documents (' + saved.length + ')' : 'Saved documents';
   if (state.view === 'saved' && !state.doc) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
 }
 function saveButton(doc, style) {
@@ -594,7 +594,7 @@ function resultCard(record, needles, original, english) {
   if (record.treatySections && (needles.length || state.topic)) {
     const matches = record.treatySections.filter(section => {
       if (state.topic && !section.subjects.includes(state.topic)) return false;
-      const source = shard?.texts[record.id] || '';
+      const source = typeof original === 'string' ? original : '';
       const topicWords = section.subjects.flatMap(id=>{
         const subject = subjects.get(id);
         return subject ? [subject.label,...subject.aliases] : [];
