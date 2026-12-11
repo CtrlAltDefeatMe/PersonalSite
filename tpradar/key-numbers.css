@@ -1,0 +1,50 @@
+.kn-controls{display:flex;flex-wrap:wrap;gap:.8rem 1.2rem;align-items:end}
+.kn-controls[hidden],.kn-tools[hidden],.kn-scroll[hidden],.kn-notes[hidden]{display:none}
+.kn-controls label{display:flex;flex-direction:column;gap:.3rem;font-size:.85rem;color:#ccded9}
+.kn-controls select{font:inherit;font-size:1rem;color:var(--ink);background:white;border:0;border-radius:7px;padding:.6rem .8rem;min-width:16rem;max-width:100%;box-shadow:0 4px 16px #001c2033}
+.kn-controls select:focus{outline:3px solid #81d6bd;outline-offset:3px}
+.kn-content{padding-block:1.6rem 3rem}
+.kn-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1.1rem;margin-bottom:1rem;font-size:.93rem}
+.kn-tools label{display:flex;align-items:center;gap:.4rem;cursor:pointer}
+.kn-tools input[type=search]{font:inherit;border:1px solid var(--line);border-radius:6px;padding:.4rem .7rem;min-width:14rem}
+.kn-tools button{font:inherit;border:1px solid var(--line);background:white;color:var(--ink);padding:.4rem .75rem;border-radius:6px;cursor:pointer}
+.kn-tools button:hover{border-color:var(--teal)}
+.kn-title{font-family:var(--serif);font-weight:400;font-size:1.7rem;margin:.4rem 0 .2rem}
+.kn-title img{height:1.05rem;width:auto;margin-right:.55rem;vertical-align:baseline;border:1px solid var(--line)}
+.kn-summary{color:var(--muted);font-size:.9rem;margin:0 0 1rem}
+.kn-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:white}
+.kn-table{border-collapse:collapse;width:100%;font-size:.93rem}
+.kn-table th,.kn-table td{text-align:left;vertical-align:top;padding:.7rem .85rem;border-bottom:1px solid var(--line)}
+.kn-table thead th{background:#f6faf8;color:var(--muted);font-weight:500;font-size:.85rem}
+.kn-table tr.kn-group th{background:var(--soft);color:var(--teal);font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;padding-block:.5rem}
+.kn-table .kn-head{width:14rem;font-weight:600}
+.kn-table .kn-head a{color:inherit}
+.kn-table .kn-src{width:8.5rem;font-size:.82rem;color:var(--muted);white-space:nowrap}
+.kn-value{font-weight:600}
+.kn-value.figure{color:#176558}
+.kn-value.rule{color:var(--ink);font-weight:500}
+.kn-value.none{color:var(--muted);font-weight:400}
+.kn-value.silent{color:var(--muted);font-weight:400;font-style:italic}
+.kn-detail{margin:.3rem 0 0;font-size:.86rem;line-height:1.5;max-width:40rem}
+.kn-quote{margin:.4rem 0 0;padding:.15rem 0 .15rem .6rem;border-left:3px solid var(--line);font-size:.82rem;color:var(--muted);max-width:40rem}
+.kn-quote[hidden]{display:none}
+.kn-unverified{font-size:.72rem;font-weight:600;color:#7a5a00;background:#fdf3d6;border:1px solid #f0dc9c;border-radius:4px;padding:.02rem .35rem;margin-left:.4rem}
+.kn-more{display:block;margin-top:.35rem;border:0;background:none;padding:0;font:inherit;font-size:.8rem;color:var(--teal);text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
+.kn-notes{max-width:52rem;margin-top:1.8rem;font-size:.88rem;color:var(--muted);line-height:1.55}
+.kn-notes h2{font-size:1rem;color:var(--ink);margin:0 0 .5rem}
+@media(max-width:650px){
+  .kn-controls select{min-width:0;width:100%}.kn-controls label{width:100%}
+  .kn-table{font-size:.86rem}.kn-table .kn-head{width:7.5rem}.kn-table th,.kn-table td{padding:.6rem}
+  .kn-table thead{display:none}.kn-table tr{display:grid;grid-template-columns:7rem minmax(0,1fr);border-bottom:1px solid var(--line)}
+  .kn-table th,.kn-table td{border-bottom:0}.kn-table tr.kn-group th{grid-column:1/-1}
+  .kn-table .kn-src{grid-column:2;width:auto;white-space:normal;padding-top:0}
+}
+@media print{
+  .site-head,.site-footer,.kn-tools,.kn-controls,.kn-more,.skip-link{display:none!important}
+  .hero{background:none;color:var(--ink)}.hero:before{display:none}.hero p{color:var(--ink)}
+  .kn-scroll{overflow:visible;border:0}.kn-quote[hidden]{display:block}
+}
+.kn-tools label[hidden]{display:none}
+.kn-updated{font-size:.72rem;font-weight:600;color:#7a5a00;background:#fdf3d6;border:1px solid #f0dc9c;border-radius:4px;padding:.02rem .35rem;margin-left:.4rem}
+.kn-quote p{margin:.2rem 0}.kn-original{font-style:italic}.kn-was{margin-top:.45rem!important;padding-top:.4rem;border-top:1px dashed var(--line)}
+.kn-fx{color:var(--muted);font-size:.8rem;margin:-.6rem 0 1rem;max-width:60rem}
