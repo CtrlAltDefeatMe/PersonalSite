@@ -40,3 +40,4 @@
 .txn-ref{color:var(--muted);font-size:.85em}
 .txn-yes{color:#1d6b45;font-weight:600}.txn-no{color:#9a3412;font-weight:600}.txn-part{color:#8a5a00;font-weight:600}.txn-unk{color:var(--muted)}
 @media (max-width:640px){.txn-features th{width:auto;display:block;border-top:1px solid var(--line);padding-bottom:0}.txn-features td{display:block;border-top:0}}
+.txn-mli{margin-top:.3rem;padding-left:.6rem;border-left:2px solid var(--teal,#2a7f73);font-size:.92em}

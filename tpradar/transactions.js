@@ -113,12 +113,16 @@
       no: '<span class="txn-no">No arbitration clause</span>', 'not found': '<span class="txn-unk">Not found in the text</span>'})[(answer || '').toLowerCase().replace(/^no\b(?! found).*/, 'no')] || esc(answer || '–');
     const limit = answer => /^not found/i.test(answer) ? '<span class="txn-unk">Not found in the text</span>' : /^none/i.test(answer) ? 'No time limit stated' : esc(answer[0].toUpperCase() + answer.slice(1));
     const rows = [];
-    if (f) {
-      rows.push(['Corresponding adjustment (Art. 9(2) type)', yesNo(f.ca[0], 'Yes', 'No: no obligation to adjust') + ref(f.ca[1])]);
-      rows.push(['Time limit to request MAP', limit(f.map[0]) + ref(f.map[1])]);
-      rows.push(['MAP agreement implemented despite domestic time limits', yesNo(f.impl[0], 'Yes', 'No') + ref(f.impl[1])]);
-      rows.push(['Arbitration under the treaty', arb(f.arb[0]) + ref(f.arb[1])]);
-      if (f.o) rows.push(['Also in these articles', esc(f.o)]);
+    const m = main?.m, applies = m?.status?.startsWith('Applies');
+    if (m) rows.push(['BEPS Multilateral Instrument (MLI)', (applies ? '<span class="txn-yes">' : '<span class="txn-unk">') + esc(m.status.split(':')[0]) + '</span>:' + esc(m.status.slice(m.status.indexOf(':') + 1))]);
+    const mli = key => applies && m[key] ? `<div class="txn-mli">${esc(m[key])}</div>` : '';
+    const treatyText = (value, key) => f ? value : '<span class="txn-unk">Treaty text not read</span>';
+    if (f || applies) {
+      rows.push(['Corresponding adjustment (Art. 9(2) type)', treatyText(f && yesNo(f.ca[0], 'Yes', 'No: no obligation to adjust') + ref(f.ca[1])) + mli('ca')]);
+      rows.push(['Time limit to request MAP', treatyText(f && limit(f.map[0]) + ref(f.map[1])) + mli('map')]);
+      rows.push(['MAP agreement implemented despite domestic time limits', treatyText(f && yesNo(f.impl[0], 'Yes', 'No') + ref(f.impl[1])) + mli('impl')]);
+      rows.push(['Arbitration', treatyText(f && arb(f.arb[0]) + ref(f.arb[1])) + mli('arb')]);
+      if (f?.o) rows.push(['Also in these articles', esc(f.o)]);
     }
     if (data.eu.includes(a) && data.eu.includes(b))
       rows.push(['EU dispute resolution', '<span class="txn-yes">Available</span>: EU Arbitration Convention (90/436/EEC) and Dispute Resolution Directive (EU) 2017/1852, in addition to the treaty']);
@@ -126,9 +130,10 @@
     if (data.apa[a] || data.apa[b])
       rows.push(['APA programmes', apa(a) + '<br>' + apa(b) + '<br><span class="txn-ref">A bilateral APA needs both authorities to take part. <a href="./?c=' + a + '&tab=authority">' + esc(name(a)) + '</a> · <a href="./?c=' + b + '&tab=authority">' + esc(name(b)) + '</a></span>']);
     if (!rows.length) return '';
-    const source = f
-      ? `Treaty answers were read from the text of the ${esc(main.t)} and its protocols in TP Radar with the help of an AI model, and may contain errors. Changes made by the <a href="${MLI_URL}" rel="noopener" target="_blank">BEPS Multilateral Instrument (MLI)</a> are not reflected. Check the treaty article before relying on an answer.`
-      : main ? 'The treaty text could not be read automatically for these points; open the treaty below.' : '';
+    const mliSource = m ? ` MLI rows are derived from the OECD <a href="${MLI_URL}" rel="noopener" target="_blank">BEPS MLI Matching Database</a> (status as of ${esc(m.asOf)}): each side's choices on Articles 16, 17 and Part VI. Reservations that narrow the scope of arbitration and entry-into-effect dates for a given tax year are not shown; the MLI's text and each side's MLI position govern.` : '';
+    const source = (f
+      ? `Treaty answers were read from the text of the ${esc(main.t)} and its protocols in TP Radar with the help of an AI model, and may contain errors. Check the treaty article before relying on an answer.`
+      : main ? 'The treaty text could not be read automatically for these points; open the treaty below.' : '') + mliSource;
     return `<table class="txn-features"><tbody>${rows.map(([k, v]) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`).join('')}</tbody></table>` +
       (source ? `<p class="txn-current">${source}</p>` : '');
   }
