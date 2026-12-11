@@ -553,7 +553,7 @@
   }
 
   // ---------- Detail view ----------
-  const tabs = ['law', 'tp', 'deadlines'];
+  const tabs = ['law', 'authority', 'tp', 'deadlines'];
   let currentTab = 'law';
 
   function setTab(name, {push = true} = {}) {
@@ -564,6 +564,7 @@
       $('panel-' + t).hidden = t !== name;
     }
     if (name === 'deadlines') renderDeadlines(selected);
+    if (name === 'authority') renderAuthority(selected);
     if (push) writeUrl();
   }
   for (const t of tabs) $('tab-' + t).addEventListener('click', () => setTab(t));
@@ -584,7 +585,7 @@
     const isOrg = !!ORGS[code];
     const isMonitored = monitored.has(code);
     $('detail-kind').textContent = isOrg ? 'International organisation' : isMonitored ? 'Jurisdiction' : 'Jurisdiction · OECD profile only';
-    $('detail-title').textContent = nameOf(code);
+    $('detail-title').replaceChildren(...flagFor(code), nameOf(code));
     const n = (docsBy.get(code) || []).length, t = (pairsOf.get(code) || []).length;
     $('detail-sub').textContent = isOrg ? `${n} documents` : isMonitored
       ? `${n.toLocaleString('en')} documents · ${t} treaty partner${t === 1 ? '' : 's'} in TP Radar`
@@ -592,6 +593,8 @@
     $('count-law').textContent = n ? `(${n.toLocaleString('en')})` : '';
     $('tab-tp').hidden = isOrg;
     $('tab-deadlines').hidden = isOrg || !isMonitored;
+    $('tab-authority').hidden = isOrg || !isMonitored;
+    $('panel-authority').replaceChildren();
     renderLaw(code);
     renderProfile(code);
     $('panel-deadlines').replaceChildren();
@@ -710,6 +713,57 @@
     }
     filter.addEventListener('input', paint);
     paint();
+  }
+
+  // Country flags (flag-icons, MIT licence); hidden if a flag is missing.
+  function flagFor(code) {
+    if (code === 'OECD') return [];
+    const img = el('img', 'flag');
+    img.src = ROOT + 'assets/flags/' + code.toLowerCase() + '.svg';
+    img.alt = ''; img.width = 40; img.height = 30;
+    img.addEventListener('error', () => img.remove());
+    return [img];
+  }
+
+  // Tax authority organisation notes, loaded on first use.
+  let authorities = null;
+  async function renderAuthority(code) {
+    const panel = $('panel-authority');
+    if (panel.dataset.code === code && panel.childElementCount) return;
+    panel.dataset.code = code;
+    authorities ||= fetch(ROOT + 'data/authorities.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    const note = (await authorities)[code];
+    if (selected !== code) return;
+    panel.replaceChildren();
+    if (!note) { panel.append(el('p', 'empty', 'No tax authority note yet for this jurisdiction.')); return; }
+    const link = (href, text) => { const a = el('a', null, text); a.href = href; a.rel = 'noopener'; a.target = '_blank'; return a; };
+    const wrap = el('div', 'authority');
+    wrap.append(el('p', 'authority-summary', note.summary));
+    const dl = el('dl', 'authority-facts');
+    const row = (label, ...content) => {
+      dl.append(el('dt', null, label));
+      const dd = el('dd'); dd.append(...content.filter(Boolean)); dl.append(dd);
+    };
+    const more = item => item?.url ? [' ', link(item.url, 'Official page →')] : [];
+    const a = note.authority;
+    row('Tax authority', a.url ? link(a.url, a.name) : a.name, a.local_name ? el('span', 'local', ' · ' + a.local_name) : null);
+    row('Large business audits', note.large_business_audit.text, ...more(note.large_business_audit));
+    row('Transfer pricing unit', note.tp_unit.text, ...more(note.tp_unit));
+    row('Competent authority (MAP)', note.competent_authority.text, ...more(note.competent_authority));
+    row('Advance pricing agreements', note.apa.available ? el('strong', null, note.apa.available[0].toUpperCase() + note.apa.available.slice(1) + '. ') : null, note.apa.text, ...more(note.apa));
+    for (const item of note.other || []) row(item.label, item.text, ...more(item));
+    wrap.append(dl);
+    const sources = el('details', 'authority-sources');
+    sources.append(el('summary', null, `Sources (${note.sources.length})`));
+    const ul = el('ul');
+    for (const url of note.sources) { const li = el('li'); li.append(link(url, url.replace(/^https?:\/\/(www\.)?/, ''))); ul.append(li); }
+    sources.append(ul);
+    wrap.append(sources);
+    const when = new Date(note.researched + 'T00:00:00Z').toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'});
+    wrap.append(el('p', 'authority-note', `Compiled from official sources (tax authority and ministry websites, OECD MAP and transfer pricing profiles) as of ${when}.` +
+      (note.confidence === 'high' ? '' : ' Some points rest on secondary sources or could not be confirmed.') +
+      ' Organisation, contacts and fees change: check the official pages before relying on this.'));
+    panel.append(wrap);
   }
 
   function renderProfile(code) {

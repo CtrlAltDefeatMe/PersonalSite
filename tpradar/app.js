@@ -625,6 +625,34 @@ function emptyState(title, detail, label, handler) {
   return box;
 }
 
+function showFlag(code) {
+  const flag = $('results-flag');
+  flag.hidden = !code || code === 'OECD';
+  if (!flag.hidden) {
+    flag.onerror = () => { flag.hidden = true; };
+    flag.src = './assets/flags/' + code.toLowerCase() + '.svg';
+  }
+}
+
+let authorityData = null;
+function authorityNote(code) {
+  const box = node('aside', 'authority-note-box');
+  box.hidden = true;
+  authorityData ||= fetch('./data/authorities.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  authorityData.then(notes => {
+    const note = notes[code];
+    if (!note) return;
+    box.setAttribute('aria-label', 'Tax authority and transfer pricing organisation');
+    box.append(node('strong', '', 'Tax authority: ' + note.authority.name));
+    box.append(node('p', '', note.summary));
+    const more = node('a', '', 'Audits, competent authority, APAs and sources →');
+    more.href = './?c=' + code + '&tab=authority';
+    box.append(more);
+    box.hidden = false;
+  });
+  return box;
+}
+
 function resetFilters() {
   navigate({q:'',country:'',partner:'',type:'',topic:'',page:1,doc:''});
 }
@@ -647,6 +675,7 @@ async function renderList(version, focusResults, restoredScroll) {
     checker.href = './deadlines.html?country=' + state.country;
     contents.append(checker);
   }
+  if (Object.hasOwn(countries, state.country) && !state.q && !state.type && !state.topic && !state.view) contents.append(authorityNote(state.country));
   const guidelines = !state.q && !state.type && !state.topic && !state.view ? guidelinesNote(state.country) : null;
   if (guidelines) contents.append(guidelines);
   const profileURL = oecdProfileLinks[state.country];
@@ -727,7 +756,8 @@ async function renderList(version, focusResults, restoredScroll) {
   if (state.page > pages) {
     state.page = pages; history.replaceState(history.state,'',urlFor(state));
   }
-  $('results-title').firstChild.nodeValue = (state.view === 'saved' ? 'Saved documents' : state.topic ? subjects.get(state.topic)?.label || 'Subject results' : state.q ? 'Search results' : state.country ? countryName(state.country) + ' documents' : state.type ? groups[state.type] : 'All documents') + ' ';
+  $('results-label').textContent = (state.view === 'saved' ? 'Saved documents' : state.topic ? subjects.get(state.topic)?.label || 'Subject results' : state.q ? 'Search results' : state.country ? countryName(state.country) + ' documents' : state.type ? groups[state.type] : 'All documents');
+  showFlag(state.country && !state.q && !state.topic && state.view !== 'saved' ? state.country : '');
   $('total').textContent = hits.length; $('total').hidden = false;
   $('result-announcement').textContent = hits.length + (hits.length===1 ? ' document' : ' documents') + (state.q ? ' found for ' + state.q : ' available');
   const from=(state.page-1)*perPage;
