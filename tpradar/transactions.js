@@ -94,7 +94,43 @@
     const found = data.treaties.filter(t => t.p.join() === pair).sort((x, y) => x.n - y.n || x.t.localeCompare(y.t));
     let html = `<section class="txn-section"><h2>Tax treaty</h2><p class="txn-sub">Article 9 (associated enterprises) and the mutual agreement article govern corresponding adjustments and dispute resolution between ${esc(name(a))} and ${esc(name(b))}.</p>`;
     if (!found.length) return html + `<p class="txn-none">TP Radar has no treaty between ${esc(name(a))} and ${esc(name(b))}. There may be none, or it is not yet collected.</p></section>`;
-    return html + '<ul class="txn-list">' + found.map(t => `<li><a class="txn-title" href="./${esc(t.page)}">${esc(t.t)}</a>${t.n ? '<div class="txn-meta"><span>Limited-scope agreement</span></div>' : ''}</li>`).join('') + '</ul></section>';
+    const main = found.find(t => !t.n);
+    return html + features(a, b, main) + '<ul class="txn-list">' + found.map(t => `<li><a class="txn-title" href="./${esc(t.page)}">${esc(t.t)}</a>${t.n ? '<div class="txn-meta"><span>Limited-scope agreement</span></div>' : ''}</li>`).join('') + '</ul></section>';
+  }
+
+  // Dispute resolution at a glance: what the treaty text says, plus EU channels and APA programmes.
+  const MLI_URL = 'https://www.oecd.org/en/data/tools/beps-mli-matching-database.html';
+  function features(a, b, main) {
+    const f = main?.f;
+    const ref = art => art ? ` <span class="txn-ref">${esc(art)}</span>` : '';
+    const yesNo = (answer, yes, no) => {
+      const v = (answer || '').toLowerCase();
+      if (v.startsWith('yes')) return `<span class="txn-yes">${yes}</span>`;
+      if (v.startsWith('no')) return v.startsWith('not found') ? '<span class="txn-unk">Not found in the text</span>' : `<span class="txn-no">${no}</span>`;
+      return esc(answer || '–');
+    };
+    const arb = answer => ({mandatory: '<span class="txn-yes">Mandatory arbitration</span>', voluntary: '<span class="txn-part">Voluntary only (both authorities must agree)</span>',
+      no: '<span class="txn-no">No arbitration clause</span>', 'not found': '<span class="txn-unk">Not found in the text</span>'})[(answer || '').toLowerCase().replace(/^no\b(?! found).*/, 'no')] || esc(answer || '–');
+    const limit = answer => /^not found/i.test(answer) ? '<span class="txn-unk">Not found in the text</span>' : /^none/i.test(answer) ? 'No time limit stated' : esc(answer[0].toUpperCase() + answer.slice(1));
+    const rows = [];
+    if (f) {
+      rows.push(['Corresponding adjustment (Art. 9(2) type)', yesNo(f.ca[0], 'Yes', 'No: no obligation to adjust') + ref(f.ca[1])]);
+      rows.push(['Time limit to request MAP', limit(f.map[0]) + ref(f.map[1])]);
+      rows.push(['MAP agreement implemented despite domestic time limits', yesNo(f.impl[0], 'Yes', 'No') + ref(f.impl[1])]);
+      rows.push(['Arbitration under the treaty', arb(f.arb[0]) + ref(f.arb[1])]);
+      if (f.o) rows.push(['Also in these articles', esc(f.o)]);
+    }
+    if (data.eu.includes(a) && data.eu.includes(b))
+      rows.push(['EU dispute resolution', '<span class="txn-yes">Available</span>: EU Arbitration Convention (90/436/EEC) and Dispute Resolution Directive (EU) 2017/1852, in addition to the treaty']);
+    const apa = c => data.apa[c] ? `${esc(name(c))}: ${esc(data.apa[c])}` : `${esc(name(c))}: not recorded`;
+    if (data.apa[a] || data.apa[b])
+      rows.push(['APA programmes', apa(a) + '<br>' + apa(b) + '<br><span class="txn-ref">A bilateral APA needs both authorities to take part. <a href="./?c=' + a + '&tab=authority">' + esc(name(a)) + '</a> · <a href="./?c=' + b + '&tab=authority">' + esc(name(b)) + '</a></span>']);
+    if (!rows.length) return '';
+    const source = f
+      ? `Treaty answers were read from the text of the ${esc(main.t)} and its protocols in TP Radar with the help of an AI model, and may contain errors. Changes made by the <a href="${MLI_URL}" rel="noopener" target="_blank">BEPS Multilateral Instrument (MLI)</a> are not reflected. Check the treaty article before relying on an answer.`
+      : main ? 'The treaty text could not be read automatically for these points; open the treaty below.' : '';
+    return `<table class="txn-features"><tbody>${rows.map(([k, v]) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`).join('')}</tbody></table>` +
+      (source ? `<p class="txn-current">${source}</p>` : '');
   }
 
   function profiles(a, b, type) {
