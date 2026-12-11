@@ -98,6 +98,27 @@
     return "";
   }
 
+  // Public-sector days off for 2026–2027 from the Ministry of Home Affairs notices 9441/TB-BNV (2026) and 11483/TB-BNV (2027),
+  // plus fixed holidays and the Labour Code art. 112 / 111(3) substitute day where a holiday falls on a Saturday or Sunday.
+  const vietnamHolidays = new Set([
+    "2026-01-01", "2026-02-16", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-04-27",
+    "2026-04-30", "2026-05-01", "2026-09-01", "2026-09-02",
+    "2027-01-01", "2027-02-04", "2027-02-05", "2027-02-08", "2027-02-09", "2027-02-10", "2027-04-16",
+    "2027-04-30", "2027-05-03", "2027-09-02", "2027-09-03"
+  ]);
+  // Decree 252/2026 art. 10(5)(a): last day of the third month after year-end; art. 3(7): a day off moves it to the next working day.
+  function vietnamCompanyDue({periodEnd}) {
+    if (!dates.valid(periodEnd)) return "";
+    let due = dates.endOfMonth(dates.addMonths(periodEnd.slice(0, 8) + "01", 3));
+    for (let i = 0; i < 20; i++) {
+      const weekday = new Date(due + "T00:00:00Z").getUTCDay();
+      const checked = due >= "2026-01-01" && due <= "2027-12-31";
+      if (weekday > 0 && weekday < 6 && !(checked && vietnamHolidays.has(due))) return due;
+      due = dates.addDays(due, 1);
+    }
+    return "";
+  }
+
   Object.assign(globalThis.TPDeadlineCatalog, {
     AU: {
       name: "Australia",
@@ -139,7 +160,7 @@
       since: "2017-04-01",
       ordinaryReturnDue: v => japanCompanyDue(v, 3), returnDateSource: jpExtension,
       returnDateLabel: "return due date with one-month extension",
-      returnDateNote: "The ordinary corporate deadline is two months from the day following the business year-end. Under Corporation Tax Act article 75-2 a company whose shareholders’ meeting is normally held later (standard for audited companies) obtains a one-month extension, which then applies every year; that date is shown. The local file follows the extended return deadline. A longer extension of up to four months is possible in specified cases. The calculator accounts for weekends, the year-end closure and national holidays for deadlines in 2026–2027. Enter any other approved deadline.",
+      returnDateNote: "The ordinary corporate deadline is two months from the day following the business year-end. Under Corporation Tax Act article 75-2 a company whose shareholders’ meeting is normally held later (standard for audited companies) obtains a one-month extension, which then applies every year; that date is shown. The local file follows the extended return deadline. A company with an accounting auditor whose articles hold the shareholders’ meeting more than three months after year-end can instead be granted up to four extra months, making the deadline up to six months after year-end. The calculator accounts for weekends, the year-end closure and national holidays for deadlines in 2026–2027. Enter any other approved deadline.",
       scope: "For a corporation, test each foreign related party separately. Contemporaneous documentation generally applies if prior-year transactions with that party total at least JPY 5 billion, or intangible transactions with it total at least JPY 300 million. Use the current year if there is no prior year. The master-file test is prior-year consolidated group revenue of at least JPY 100 billion.",
       local: { kind: "returnDue", detail: "Prepare or obtain the local file by the deadline for filing the final corporation tax return. Below both thresholds, the NTA may still require pricing evidence on request." },
       master: { kind: "groupMonths", n: 12, detail: "A Japanese constituent entity or qualifying permanent establishment of a specified multinational group must submit the group master file electronically within one year of the ultimate parent’s fiscal year-end. A designated Japanese entity may submit for the group." },
@@ -252,9 +273,9 @@
       local: { kind: "returnFiled", detail: "Complete the local file before submitting the annual corporate income tax finalization declaration. Retain the file and provide it if the tax authority requests it." },
       master: { kind: "returnFiled", detail: "Prepare the prescribed group file before submitting the annual corporate income tax finalization declaration, where the group documentation obligation applies." },
       sources: [vnRules, vnEarlier],
-      ordinaryReturnDue: v => dates.nextWeekday(dates.endOfMonth(dates.addMonths(v.periodEnd.slice(0, 8) + "01", 3))),
-      returnDateSource: source("PwC Worldwide Tax Summaries · Vietnam, tax administration (secondary source, reviewed September 2026)", "https://taxsummaries.pwc.com/vietnam/corporate/tax-administration"),
-      returnDateNote: "The annual corporate income tax finalization return is due by the last day of the third month after year-end, moved to the next working day after a weekend (public holidays are not checked). The Law on Tax Administration 108/2025 leaves filing dates to a decree from 1 July 2026; advisers’ summaries of the implementing decree report no change for companies. There is no general extension.",
+      ordinaryReturnDue: vietnamCompanyDue,
+      returnDateSource: source("Decree 252/2026/ND-CP, articles 10(5)(a) and 3(7) (signed text)", "https://xdcs.cdnchinhphu.vn/446259493575335936/2026/7/15/252-ndcp-signed-17841052430171897600672.pdf"),
+      returnDateNote: "The annual corporate income tax finalization return is due by the last day of the third month after year-end (Decree 252/2026, article 10(5)(a), under the Law on Tax Administration 108/2025, from 1 July 2026; the same rule as before). A deadline falling on a weekend or public holiday moves to the next working day; holidays are checked for 2026–2027 from the official public-sector holiday notices. There is no general extension; force majeure can give up to 60 days.",
       filing: [{ type: "partial", detail: "With the annual corporate tax finalization return, report relationships, transactions and any exemptions on Appendix I. Where required, complete Appendices II and III listing local and group file content. Retain the underlying reports for production on request." }]
     }
   });
